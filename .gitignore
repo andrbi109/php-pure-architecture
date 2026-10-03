@@ -1,0 +1,28 @@
+# .gitignore — php-pure-architecture
+# محیط sandbox: باینری‌ها و زیرساخت کاربر-فضا با اسکریپت‌ها نصب می‌شوند (گام ۱-۲ سند محیط)
+bin/
+opt/
+data/*.sqlite3
+data/*.db
+data/*.sqlite3-journal
+var/
+*.log
+storage/logs/
+
+# ابزارهای ممنوع (RULES.json → dependencies) هرگز نباید کامیت شوند
+composer.json
+composer.lock
+package.json
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+node_modules/
+vendor/
+
+# سیستمی/موقت
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.idea/
+.vscode/
