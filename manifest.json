@@ -1,0 +1,94 @@
+{
+  "name": "php-pure-architecture",
+  "version": "1.1.0",
+  "description": "Implement production-oriented PHP 8.x projects with zero dependencies in a sandbox (no root), with full dev environment setup and an enforced security baseline",
+  "author": {
+    "name": "Andrbi109",
+    "github": "https://github.com/Andrbi109"
+  },
+  "entry": "SKILL.md",
+  "triggers": [
+    "build a PHP project",
+    "PHP without composer",
+    "pure PHP application",
+    "PHP 8 architecture",
+    "zero dependency PHP",
+    "setup PHP development environment",
+    "PHP sandbox without root"
+  ],
+  "requires": {
+    "php": ">=8.2",
+    "repo_docs": "docs/",
+    "skeleton": "examples/skeleton-project/",
+    "scaffolds": "scaffolds/",
+    "matrix": "ARCHITECTURE-MATRIX.md",
+    "compliance": "COMPLIANCE.md",
+    "rules": "RULES.json",
+    "agents": "AGENTS.md",
+    "mcp": "MCP.md",
+    "env_setup": "docs/00-overview/environment-setup.md",
+    "env_config": "templates/env-config.json",
+    "reviews": "reviews/"
+  },
+  "capabilities": [
+    "environment-setup",
+    "architecture-selection",
+    "project-scaffolding",
+    "component-implementation",
+    "security-review",
+    "performance-review",
+    "test-authoring",
+    "deployment-setup",
+    "dependency-compliance-check",
+    "live-preview",
+    "progressive-disclosure"
+  ],
+  "references": [
+    "references/architecture-selection.md",
+    "references/core-components-index.md",
+    "references/environment-setup.md",
+    "references/security-checklist.md",
+    "references/performance-checklist.md",
+    "references/testing-strategy.md",
+    "references/deployment-guide.md"
+  ],
+  "scripts": {
+    "verify_env": "scripts/verify-php-env.php",
+    "scan_deps": "scripts/scan-dependencies.php",
+    "bootstrap": "scripts/bootstrap-project.php",
+    "setup_php": "scripts/setup-php-env.sh",
+    "setup_mariadb": "scripts/setup-mariadb.sh",
+    "mariadb_start": "scripts/mariadb-start.sh",
+    "mariadb_stop": "scripts/mariadb-stop.sh",
+    "serve": "scripts/serve.sh",
+    "test_runner": "scripts/test-runner.php",
+    "web_start": "scripts/web-start.sh",
+    "web_stop": "scripts/web-stop.sh",
+    "tunnel": "scripts/tunnel.sh",
+    "screenshot": "scripts/screenshot.sh"
+  },
+  "quality_gates": [
+    "scripts/verify-php-env.php",
+    "tests/smoke-test.php",
+    "tests/security-audit.php",
+    "tests/dependency-scan.php",
+    "tests/docs-api-check.php",
+    "tests/consistency-test.php"
+  ],
+  "templates": [
+    "templates/project-structure.txt",
+    "templates/config-template.php",
+    "templates/front-controller-template.php",
+    "templates/autoloader-template.php",
+    "templates/env-config.json"
+  ],
+  "environment": {
+    "sandbox": true,
+    "requires_root": false,
+    "persistent_paths": ["$PROJECT_ROOT"],
+    "ephemeral_processes": ["php-fpm", "nginx", "mariadb", "cloudflared"],
+    "recommended_php_source": "https://dl.static-php.dev/static-php-cli/gnu-bulk/",
+    "recommended_php_versions": ["8.2", "8.3", "8.4"],
+    "banned_tools": ["composer", "packagist", "npm", "yarn"]
+  }
+}
