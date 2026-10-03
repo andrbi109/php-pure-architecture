@@ -1,0 +1,132 @@
+{
+  "$comment": "RULES.json — منبع واحد حقیقت این مهارت. شمارش‌ها و مجوزها فقط از همین فایل خوانده می‌شوند. هر تغییر در مخزن باید این فایل را به‌روزرسانی کند.",
+  "skill": {
+    "name": "php-pure-architecture",
+    "version": "1.1.0",
+    "entry": "SKILL.md",
+    "language": "fa (فارسی فنی، اصطلاحات انگلیسی در پرانتز)",
+    "reference_repo": "https://github.com/andrbi102/php-zero-dep",
+    "author": {
+      "name": "Andrbi109",
+      "github": "https://github.com/Andrbi109",
+      "email": "Andrbi109@users.noreply.github.com"
+    }
+  },
+  "php": {
+    "min_version": "8.2",
+    "documented_versions": ["8.0", "8.1", "8.2", "8.3", "8.4"],
+    "strict_types": "required_every_file",
+    "static_binary_source": "https://dl.static-php.dev/static-php-cli/gnu-bulk/",
+    "static_binary_note": "بیلد gnu-bulk شامل ۵۰+ اکستنشن است؛ pdo_sqlite معمولاً غایب است و برای SQLite از SQLite3 استفاده می‌شود."
+  },
+  "dependencies": {
+    "composer": "banned",
+    "packagist": "banned",
+    "npm_yarn": "banned",
+    "third_party_libraries": "banned",
+    "frameworks": "banned",
+    "external_build_tools": "banned",
+    "psr": "conceptual_reference_only",
+    "allowed_extensions": [
+      "SPL", "PDO", "JSON", "ctype", "filter", "mbstring", "hash", "session",
+      "openssl", "sodium", "sqlite3", "gd", "curl", "sockets", "pcntl", "posix",
+      "pcov-off", "Reflection", "Attributes", "fileinfo", "zlib", "iconv", "date", "pcre"
+    ]
+  },
+  "banned_functions": {
+    "list": ["eval", "exec", "shell_exec", "system", "passthru", "proc_open", "popen"],
+    "policy": "در کد تولیدی ممنوع؛ فقط در ابزار صریحاً مدیریت‌شده با دلیل امنیتی مستند در ADR. audit: tests/security-audit.php"
+  },
+  "security_baseline": {
+    "sql": "prepared_statements_only",
+    "html_output": "htmlspecialchars($v, ENT_QUOTES, 'UTF-8')",
+    "csrf": "hmac_signed_token",
+    "password": "password_hash(PASSWORD_ARGON2ID)",
+    "cookies": "HttpOnly + Secure + SameSite=Strict",
+    "randomness": "random_bytes / random_int فقط (ممنوع: rand, mt_rand)",
+    "comparison": "hash_equals برای مقایسه‌ی رمزها و توکن‌ها",
+    "headers": ["Content-Security-Policy", "X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Strict-Transport-Security", "Permissions-Policy"]
+  },
+  "sandbox": {
+    "requires_root": false,
+    "sudo": "unavailable",
+    "docker_systemd_apt": "unavailable",
+    "composer": "never_installed",
+    "php_on_path": false,
+    "php_invocation": "bin/php (مسیر مطلق نسبت به PROJECT_ROOT)",
+    "persistent": ["$PROJECT_ROOT"],
+    "ephemeral_processes": ["mariadb", "php-fpm", "nginx", "cloudflared", "php -S"],
+    "restart_after_reset": "گام ۱→۲→۳→۴ از docs/00-overview/environment-setup.md"
+  },
+  "environment_decisions": {
+    "php_version": "آخرین پایدار از static-php-cli gnu-bulk (حداقل 8.2)",
+    "sapi": "cli برای توسعه | fpm برای nginx+PHP-FPM",
+    "database": "sqlite (پیش‌فرض) | mariadb (tarball فضای کاربر، پورت 13306) | none",
+    "extensions": "بیلد gnu-bulk کافی است"
+  },
+  "counts": {
+    "architecture_styles": 16,
+    "language_feature_docs": 3,
+    "project_structure_docs": 3,
+    "core_components": 66,
+    "security_docs": 52,
+    "performance_docs": 39,
+    "testing_docs": 35,
+    "deployment_docs": 35,
+    "pattern_docs": 2,
+    "overview_docs": 2,
+    "recipes": 49,
+    "adrs": 12,
+    "references": 7,
+    "scaffolds": 42,
+    "scripts": 13,
+    "templates": 5,
+    "repo_tests": 5,
+    "reviews": 3
+  },
+  "document_template_sections": [
+    "1. هدف (Purpose)",
+    "2. پیش‌نیازها (Prerequisites)",
+    "3. مفهوم (Concept)",
+    "4. تحلیل گزینه‌ها (Trade-offs)",
+    "5. طراحی (Design)",
+    "6. پیاده‌سازی (Implementation)",
+    "7. مثال استفاده (Usage)",
+    "8. محدودیت‌ها و هشدارها (Limitations)",
+    "9. چک‌لیست کیفیت (Checklist)",
+    "10. منابع و ارجاعات (References)"
+  ],
+  "numbering_prefixes": {
+    "A": "docs/01-architecture/styles",
+    "L": "docs/02-language-features",
+    "PS": "docs/03-project-structure",
+    "C": "docs/04-core-components",
+    "S": "docs/05-security",
+    "P": "docs/06-performance",
+    "T": "docs/07-testing",
+    "D": "docs/08-deployment",
+    "PT": "docs/09-patterns",
+    "R": "docs/10-recipes"
+  },
+  "workflow_phases": [
+    "Discovery", "Environment Setup", "Architecture Selection", "Scaffold",
+    "Core Setup", "Feature Implementation", "Security Review",
+    "Performance Review", "Testing", "Compliance Check", "Live Preview", "Delivery"
+  ],
+  "councils": {
+    "security_council": "وتوی مطلق — بدون رفع تخلف تحویل ممنوع",
+    "architecture_council": "انتخاب معماری باید با ARCHITECTURE-MATRIX.md و ADR مستند شود",
+    "compliance_council": "خروجی scripts/scan-dependencies.php باید بدون تخلف باشد"
+  },
+  "verification_commands": {
+    "php_env": "bin/php scripts/verify-php-env.php",
+    "dependency_scan": "bin/php scripts/scan-dependencies.php",
+    "security_audit": "bin/php tests/security-audit.php",
+    "smoke": "bin/php tests/smoke-test.php",
+    "docs_api_check": "bin/php tests/docs-api-check.php",
+    "consistency": "bin/php tests/consistency-test.php",
+    "tests": "bin/php scripts/test-runner.php <tests-dir>",
+    "serve": "bash scripts/serve.sh [port]",
+    "tunnel": "bash scripts/tunnel.sh [port]"
+  }
+}
