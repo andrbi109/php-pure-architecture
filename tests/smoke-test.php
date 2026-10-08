@@ -319,5 +319,98 @@ section('تست معماری: namespace فقط Pure/App/Tests (رفع F22)', fun
     expect($checked > 20, "تست معماری namespace: فقط {$checked} فایل namespaceدار دیده شد — sweep خراب است");
 });
 
+// ---------- ۱۹) Regression N1: socket با file_exists نه is_file ----------
+section('routes.php: file_exists برای Unix socket (رفع N1)', function () use ($root): void {
+    $code = (string) file_get_contents($root . '/examples/skeleton-project/src/routes.php');
+    expect(str_contains($code, 'file_exists($sock)'), 'routes.php must use file_exists($sock) — is_file on socket is always false');
+    expect(!preg_match('/is_file\(\$sock\)/', $code), 'is_file($sock) must be gone (N1)');
+});
+section('probe رفتاری: is_file روی Unix socket واقعی false برمی‌گرداند (رفع N1)', function (): void {
+    if (!extension_loaded('sockets')) { echo "      (skip: ext/sockets)\n"; return; }
+    $path = sys_get_temp_dir() . '/itest-sock-' . bin2hex(random_bytes(4)) . '.sock';
+    $srv = socket_create(AF_UNIX, SOCK_STREAM, 0);
+    expect($srv !== false, 'socket_create failed');
+    expect(@socket_bind($srv, $path), 'socket_bind failed: ' . socket_strerror(socket_last_error($srv)));
+    socket_listen($srv, 1);
+    expect(!is_file($path), 'is_file روی socket باید false باشد — دقیقاً همان باگ N1');
+    expect(file_exists($path), 'file_exists روی socket باید true باشد');
+    socket_close($srv);
+    @unlink($path);
+});
+
+// ---------- ۲۰) Regression N2: PDOFactory وندرشده‌ی اسکلت ----------
+section('PDOFactory وندرشده‌ی اسکلت هم‌منبع با scaffold (رفع N2)', function () use ($root): void {
+    $w = $root . '/examples/skeleton-project/src/Pure/Db/PDOFactory.php';
+    expect(is_file($w), 'skeleton PDOFactory.php missing (N2: قبلاً routes.php کلاس غایب را صدا می‌زد و catch آن را می‌بلعید)');
+    expect(md5_file($w) === md5_file($root . '/scaffolds/pdo-factory.php'), 'skeleton PDOFactory drift from scaffold (N2)');
+});
+
+// ---------- ۲۱) Regression N3: dehydrate mapping snake_case ----------
+section('UserRepository::dehydrate — mapping snake_case (رفع N3)', function () use ($root): void {
+    // کپی‌های اسکلت بارگذاری می‌شوند (scaffoldهای Db در smoke بارگذاری نشده‌اند — بدون تداخل)
+    require_once $root . '/examples/skeleton-project/src/Pure/Db/EntityHydrator.php';
+    require_once $root . '/examples/skeleton-project/src/Pure/Db/EntityRepository.php';
+    require_once $root . '/examples/skeleton-project/src/App/Models/UserStatus.php';
+    require_once $root . '/examples/skeleton-project/src/App/Models/User.php';
+    require_once $root . '/examples/skeleton-project/src/App/Repositories/UserRepository.php';
+    $pdo = new class () extends PDO {
+        public function __construct() {}
+        public function prepare(string $q, array $o = []): PDOStatement|false { return false; }
+    };
+    $repo = new App\Repositories\UserRepository($pdo);
+    $m = new ReflectionMethod($repo, 'dehydrate');
+    $m->setAccessible(true);
+    $data = $m->invoke($repo, new App\Models\User(name: 'علی', email: 'a@b.test', status: App\Models\UserStatus::Active));
+    expect(array_keys($data) === ['name', 'email', 'status', 'created_at'], 'mapping keys wrong: ' . implode(',', array_keys($data)));
+    expect(!array_key_exists('createdAt', $data), 'camelCase leaked — همان باگ N3: Unknown column createdAt');
+    expect($data['created_at'] !== '' && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string) $data['created_at']) === 1, 'created_at format wrong');
+    expect($data['status'] === 'active', 'enum value not used in mapping');
+    // مسیر update هم از همان mapping می‌گذرد (قبلاً $data ساخته و دور ریخته می‌شد)
+    $src = (string) file_get_contents($root . '/examples/skeleton-project/src/App/Repositories/UserRepository.php');
+    expect(str_contains($src, '$this->dehydrate($user)'), 'save() must route update/insert through single mapping (N3)');
+});
+
+// ---------- ۲۲) Regression N4: HEAD fallback + Allow + 404/405 در pipeline ----------
+section('Router HEAD→GET fallback + allowedMethodsFor (رفع N4)', function (): void {
+    $r = new Pure\Http\Router();
+    $r->get('/x', 'h1');
+    $r->post('/x', 'h2');
+    expect(is_array($r->match('HEAD', '/x')), 'HEAD باید به GET fallback کند (N4)');
+    expect($r->match('HEAD', '/nope') === null, 'HEAD مسیر ناشناس → 404');
+    $am = $r->allowedMethodsFor('/x');
+    expect(in_array('GET', $am, true) && in_array('POST', $am, true) && in_array('HEAD', $am, true), 'allowedMethodsFor wrong: ' . implode(',', $am));
+});
+section('404/405 از pipeline + HEAD strip + X-Powered-By + APP_DEBUG + N9 (رفع N4/N5/N8/N9)', function () use ($root): void {
+    $pipe = (string) file_get_contents($root . '/scaffolds/pipeline.php');
+    expect(str_contains($pipe, "header_remove('X-Powered-By')"), 'X-Powered-By removal missing (N5)');
+    $resp = (string) file_get_contents($root . '/scaffolds/response.php');
+    expect(str_contains($resp, "REQUEST_METHOD'] ?? '') === 'HEAD'"), 'HEAD body strip missing (N4)');
+    $idx = (string) file_get_contents($root . '/examples/skeleton-project/public/index.php');
+    expect(str_contains($idx, '$pipeline->handle($request, $httpError)'), '404/405 must go through pipeline (N4)');
+    expect(str_contains($idx, "allowedMethodsFor"), '405 must send Allow header (N4)');
+    expect(str_contains($idx, "getenv('APP_DEBUG')"), 'ErrorHandler debug must come from env (N8)');
+    expect(str_contains($idx, 'bin2hex(random_bytes(32))'), 'CSRF provider generate-on-first-request missing (N9)');
+});
+
+// ---------- ۲۳) Regression N6: mariadb-start.sh readiness واقعی + provisioning ----------
+section('mariadb-start.sh: readiness SELECT 1 + idempotent provisioning (رفع N6)', function () use ($root): void {
+    $s = (string) file_get_contents($root . '/scripts/mariadb-start.sh');
+    expect(str_contains($s, "-e 'SELECT 1'"), 'readiness must be real SQL (SELECT 1), not ping (N6)');
+    expect(str_contains($s, 'CREATE USER IF NOT EXISTS'), 'user provisioning missing (N6)');
+    expect(str_contains($s, 'CREATE DATABASE IF NOT EXISTS'), 'db provisioning missing (N6)');
+    expect(str_contains($s, 'unix_socket'), 'provisioning must use unix_socket auth (N6)');
+    // فقط کد اجرایی، بدون کامنت‌ها (کامنت آموزشی «ping توخالی» باید بماند)
+    $code = (string) preg_replace('/^\s*#.*$/m', '', $s);
+    expect(str_contains($code, 'mariadb-admin') === false, 'ping-based readiness must be gone (N6)');
+});
+
+// ---------- ۲۴) Regression N7 + درگاه ۷ ----------
+section('docs-api-check لایه‌ی whitelist بازتابی + درگاه انتگراسیون (رفع N7، فاز ۲)', function () use ($root): void {
+    $s = (string) file_get_contents($root . '/tests/docs-api-check.php');
+    expect(str_contains($s, 'ReflectionClass'), 'reflective whitelist missing (N7)');
+    expect(str_contains($s, 'whitelist_unknown_class') && str_contains($s, 'whitelist_instance_called_statically'), 'whitelist violation kinds missing (N7)');
+    expect(is_file($root . '/tests/integration-test.php') && is_file($root . '/tests/integration-test.sh'), 'integration gate (درگاه ۷) missing');
+});
+
 echo "\n[smoke] نتیجه: PASS={$pass} FAIL={$fail}\n";
 exit($fail === 0 ? 0 : 1);

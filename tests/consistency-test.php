@@ -102,6 +102,66 @@ if (count($distinct) > 1) {
     $problems[] = ['type' => 'version_mismatch', 'versions' => $versions];
 }
 
+// ---------- ۴) هم‌خوانی اسکلت ↔ scaffolds (رفع N2 در سطح guardrail — فاز ۳ نقد v1.1.0) ----------
+// هر فایل وندرشده‌ی اسکلت باید کپی بایت‌به‌بایت منبع scaffold خودش باشد؛ واگرایی دو وسیله‌ی
+// تحویل (bootstrap ↔ skeleton) همان درسی است که N2 داد (PDOFactory در اسکلت نبود ولی در
+// bootstrap کپی می‌شد). این چک هر واگرایی آینده را در درگاه ۶ می‌گیرد.
+$vendoredMap = [
+    'Pure/Autoload/Autoloader.php' => 'autoloader.php',
+    'Pure/Core/ErrorHandler.php' => 'error-handler.php',
+    'Pure/Core/Config.php' => 'config.php',
+    'Pure/Db/EntityHydrator.php' => 'hydrator.php',
+    'Pure/Db/EntityRepository.php' => 'repository.php',
+    'Pure/Db/PDOFactory.php' => 'pdo-factory.php', // رفع N2: قبلاً در اسکلت نبود
+    'Pure/Http/Router.php' => 'router.php',
+    'Pure/Http/Request.php' => 'request.php',
+    'Pure/Http/Response.php' => 'response.php',
+    'Pure/Http/MiddlewarePipeline.php' => 'pipeline.php',
+    'Pure/Validation/Validator.php' => 'validator.php',
+    'Pure/Logging/Logger.php' => 'logger.php',
+    'Pure/Testing/TestRunner.php' => 'test-runner.php',
+];
+$skelBase = $root . '/examples/skeleton-project/src';
+foreach ($vendoredMap as $dst => $src) {
+    $w = $skelBase . '/' . $dst;
+    $s = $root . '/scaffolds/' . $src;
+    if (!is_file($w)) {
+        $problems[] = ['type' => 'vendored_missing', 'skeleton' => "src/{$dst}", 'scaffold' => "scaffolds/{$src}"];
+        continue;
+    }
+    if (md5_file($w) !== md5_file($s)) {
+        $problems[] = ['type' => 'vendored_drift', 'skeleton' => "src/{$dst}", 'scaffold' => "scaffolds/{$src}",
+            'hint' => 'اسکلت و scaffold واگرا شده‌اند — یکی را به‌روزرسانی کن (منبع حقیقت: scaffolds/)'];
+    }
+}
+
+// ---------- ۵) کامل بودن زیرمجموعه‌ی وندرشده: هر Pure\X استفاده‌شده در اسکلت باید تعریف داشته باشد ----------
+// نگاشت کلاس‌های تعریف‌شده در src/Pure اسکلت (namespace + short name)
+$defined = [];
+foreach (glob($skelBase . '/Pure/**/*.php') ?: [] as $pf) {
+    $code = (string) file_get_contents($pf);
+    if (preg_match('/^namespace\s+([\w\\\\]+);/m', $code, $nm)
+        && preg_match_all('/(?:class|interface|trait)\s+(\w+)/', $code, $cm)) {
+        foreach ($cm[1] as $cn) { $defined[$nm[1] . '\\' . $cn] = true; }
+    }
+}
+$referenced = [];
+foreach (['/src/routes.php', '/public/index.php', '/src/App/Support/helpers.php',
+          '/src/App/Controllers/HomeController.php', '/src/App/Controllers/UserController.php',
+          '/src/App/Repositories/UserRepository.php'] as $rf) {
+    $p = $root . '/examples/skeleton-project' . $rf;
+    if (!is_file($p)) { continue; }
+    $code = (string) file_get_contents($p);
+    if (preg_match_all('/(?:use\s+|new\s+\\\\?|\\\\?)(Pure\\\\[\w\\\\]+)::?/', $code, $mm)) {
+        foreach ($mm[1] as $fqcn) { $referenced[$fqcn] = $rf; }
+    }
+}
+foreach (array_keys($referenced) as $fqcn) {
+    if (isset($defined[$fqcn])) { continue; }
+    $problems[] = ['type' => 'skeleton_reference_unresolved', 'class' => $fqcn, 'used_in' => $referenced[$fqcn],
+        'hint' => 'کلاس استفاده‌شده در اسکلت داخل زیرمجموعه‌ی vendored تعریف نشده (الگوی باگ N2)'];
+}
+
 $ok = $problems === [];
 echo json_encode([
     'ok' => $ok,
