@@ -9,6 +9,8 @@
 > نسخه‌ی 1.1.0: نقد کامل v1.0.0 (۲۷ یافته) بررسی و رفع شد — شواهد در [reviews/](reviews/) و فهرست رفع‌ها در [reviews/fixes-applied-v1.1.0.md](reviews/fixes-applied-v1.1.0.md).
 >
 > نسخه‌ی 1.2.0: نقد عمیق v1.1.0 (یافته‌های N1 تا N9 + فازهای نقشه‌ی راه) بررسی و رفع شد؛ درگاه هفتم (انتگراسیون DB واقعی) اضافه شد — [reviews/fixes-applied-v1.2.0.md](reviews/fixes-applied-v1.2.0.md).
+>
+> نسخه‌ی 1.3.0: نقد عمیق v1.2.0 (یافته‌های M1 تا M6) بررسی و رفع شد؛ وایرینگ socket اسکلت (db-connection.php + MARIADB_SOCK)، درگاه ۵ چهارلایه با self-test و سناریوی wiring در درگاه ۷ — [reviews/fixes-applied-v1.3.0.md](reviews/fixes-applied-v1.3.0.md).
 
 ## نمای کلی (Overview)
 | بخش | محتوا |
@@ -26,7 +28,7 @@
 | `ADR/` | ۱۲ تصمیم معماری با قالب MADR |
 | `examples/` | skeleton-project قابل اجرا + snippets |
 | `tests/` | ۷ درگاه کیفیت: smoke-test + security-audit + dependency-scan + docs-api-check + consistency-test + integration-test (DB واقعی) |
-| `reviews/` | آرتیفکت نقد v1.0.0 و v1.1.0، probe logها و نقشه‌های رفع v1.1.0 و v1.2.0 |
+| `reviews/` | آرتیفکت نقد v1.0.0 و v1.1.0 و v1.2.0، probe logها و نقشه‌های رفع v1.1.0 و v1.2.0 و v1.3.0 |
 
 ## پیش‌نیازها (Prerequisites)
 - sandbox لینوکسی (Debian/glibc) **بدون root** با `curl`، `python3`، `tar`، `bash` (و `gcc/make` برای مسیرهای پیشرفته).

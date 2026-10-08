@@ -1,6 +1,6 @@
 # COMPLIANCE — جدول سازگاری صفر وابستگی (Zero Dependency Compliance)
 
-منبع حقیقت شمارش‌ها: `RULES.json`. نتایج زیر از اجرای واقعی ابزارهای اعتبارسنجی مخزن روی PHP 8.4.23 (باینری استاتیک static-php-cli، گام ۱ سند محیط) به‌دست آمده است و پس از رفع نقد عمیق v1.1.0 به‌روزرسانی شده است (reviews/fixes-applied-v1.2.0.md).
+منبع حقیقت شمارش‌ها: `RULES.json`. نتایج زیر از اجرای واقعی ابزارهای اعتبارسنجی مخزن روی PHP 8.4.23 (باینری استاتیک static-php-cli، گام ۱ سند محیط) به‌دست آمده است و پس از رفع نقد عمیق v1.2.0 به‌روزرسانی شده است (reviews/fixes-applied-v1.3.0.md).
 
 ## ۱. شمارش‌های مخزن (تولید مکانیکی از محتوا)
 | دسته | الزام (REQUIRED TOPICS) | واقعی | وضعیت |
@@ -22,7 +22,7 @@
 | scripts/ (محیط+ابزار) | ۱۳ فایل | **۱۳** | ✅ |
 | templates/ | ۵ فایل | **۵** | ✅ |
 | tests/ مخزن | ۷ درگاه (۶ فایل php در tests/ + verify-php-env در scripts/) | **۶+۱** | ✅ |
-| reviews/ | آرتیفکت نقد و probeها | **۵** | ✅ |
+| reviews/ | آرتیفکت نقد و probeها | **۸** | ✅ |
 | **جمع اسناد** (docs+ADR+references) | — | **۳۲۲** | ✅ |
 
 ## ۲. جدول Zero Dependency Compliance
@@ -44,17 +44,19 @@
 | درِ کیفیت | فرمان | نتیجه |
 |---|---|---|
 | نسخه و اکستنشن‌ها | `bin/php scripts/verify-php-env.php` | ✅ php_ok=true، بدون ext مفقود؛ `pdo_sqlite=false`، `sqlite3=true` (مطابق سند C-12) |
-| تست دود مخزن | `bin/php tests/smoke-test.php` | ✅ 26/26 PASS (+ ۹ regression جدید نقد N1 تا N9 شامل probe رفتاری Unix socket) |
-| امنیت‌سنجی | `bin/php tests/security-audit.php` | ✅ صفر تخلف (+ چک declare تکراری) |
-| اسکن وابستگی | `bin/php tests/dependency-scan.php` | ✅ صفر تخلف |
-| مهار توهم API | `bin/php tests/docs-api-check.php` | ✅ صفر تخلف: blocklist ۹ الگو + whitelist بازتابی روی ۱۶۲ فراخوانی `Pure\...` در ۶۷۸ بلوک php سندها (درگاه ۵ — رفع F1/F20/N7) |
-| سازگاری مخزن | `bin/php tests/consistency-test.php` | ✅ شمارش‌های RULES ↔ واقعیت + لینک‌های INDEX + هم‌خوانی نسخه + md5 اسکلت ↔ scaffolds + رفرنس‌های اسکلت (درگاه ۶) |
-| انتگراسیون DB واقعی | `bash tests/integration-test.sh` | ✅ 6/6 PASS روی MariaDB 11.8.3: save→find→hydrate enum→update→findActive→delete end-to-end (درگاه ۷ — رفع N1/N2/N3) |
+| تست دود مخزن | `bin/php tests/smoke-test.php` | ✅ **31/31 PASS** (۲۶ سناریوی v1.2.0 + ۵ بخش جدید M1/M5/M2-M3-M4/M6/wiring) |
+| امنیت‌سنجی | `bin/php tests/security-audit.php` | ✅ ۹۰ فایل، صفر تخلف (+ چک declare تکراری) |
+| اسکن وابستگی | `bin/php tests/dependency-scan.php` | ✅ ۹۰ فایل، صفر تخلف |
+| مهار توهم API | `bin/php tests/docs-api-check.php` | ✅ صفر تخلف: blocklist ۱۰ الگو + whitelist بازتابی ۳۴۵ فراخوانی روی ۵۶ کلاس + **۱۸۱ use-imports resolved** (رفع M4) + **۲۵ shadow-check** (رفع M3) در ۶۷۸ بلوک php از ۳۳۴ سند |
+| self-test درگاه ۵ | `bin/php tests/docs-api-check.php --self-test` | ✅ سه فیکسچر دقیق کشف/عبور شدند (phantom short-name / سایه‌ی واگرا / استفاده‌ی سالم) |
+| سازگاری مخزن | `bin/php tests/consistency-test.php` | ✅ شمارش‌های RULES ↔ واقعیت + ۳۴۱ لینک INDEX + هم‌خوانی نسخه 1.3.0 + md5 اسکلت ↔ scaffolds + رفرنس‌های اسکلت (درگاه ۶) |
+| انتگراسیون DB واقعی | `bash tests/integration-test.sh` | ✅ **7/7 PASS** روی MariaDB 13.1.2: save→find→hydrate enum→update→findActive→delete + **سناریوی wiring با buildUserRepository واقعی اسکلت** (درگاه ۷ — رفع N1/N2/N3/M1) |
 | **مسیر write با DB واقعی** | همان درگاه ۷ | ✅ **اجرا شد و تأیید شد** — ردیف صادقانه‌ی «قابلیت» (نه فقط «تست»)؛ اگر MariaDB نصب/استارت نباشد، درگاه SKIP صادقانه می‌دهد و این ردیف باید به‌صورت «اجرا نشد» خوانده شود |
 | تست اسکلت | `examples/skeleton-project: bin/php scripts/test-runner.php` | ✅ 8 تست: **۵ PASS + ۳ SKIP** (شفاف — tests/Unit/UserRepositoryTest با pdo_sqlite غایب skip می‌شود؛ رفع F19؛ مسیر DB اکنون با درگاه ۷ پوشیده است) |
-| سرور توسعه | `bash scripts/serve.sh` در ریشه | ✅ fallback خودکار به اسکلت (رفع F24)؛ `HEAD /`=200 (رفع N4)، 404 با هدرهای امنیتی (رفع N4)، بدون `X-Powered-By` (رفع N5)، 500 عمومی بدون درز SQLSTATE با پیش‌فرض APP_DEBUG=unset (رفع N8) |
+| سرور توسعه | `bash scripts/serve.sh` در ریشه | ✅ fallback خودکار به اسکلت (رفع F24)؛ `HEAD /`=200 (رفع N4)، 404 با هدرهای امنیتی (رفع N4)، بدون `X-Powered-By` (رفع N5)، 500 عمومی بدون درز SQLSTATE با پیش‌فرض APP_DEBUG=unset (رفع N8)، لاگ خطا با mkdir خودکار دایرکتوری (رفع M5) |
 | نصب PHP استاتیک | `bash scripts/setup-php-env.sh 8.4.23 cli` | ✅ دانلود ۳۸.۹MB و `install -m 0755` موفق |
-| نصب + استارت MariaDB | `setup-mariadb.sh` + `mariadb-start.sh` | ✅ MariaDB 11.8.3 فضای کاربر؛ readiness با `SELECT 1` و provisioning idempotent user/db (رفع N6) |
+| نصب + استارت MariaDB | `setup-mariadb.sh` + `mariadb-start.sh` | ✅ MariaDB 13.1.2 فضای کاربر؛ readiness با `SELECT 1` و provisioning idempotent user/db (رفع N6) |
+| **بازتولیدپذیری از clone تازه** | clone → setup-php → setup-mariadb → mariadb-start → serve → curl | ✅ **POST /api/users → 201 با بدنه‌ی JSON created** — بدون هیچ symlink و بدون دستور دستی (رفع M1؛ اثبات در probe-log-v1.3.0 بخش ۳: پوشه‌ی opt اسکلت غایب بود) |
 | داربست پروژه | `bin/php scripts/bootstrap-project.php --arch=mvc` | ✅ پوشه‌های معماری (src/Controller/Model/View) ساخته می‌شوند (رفع F2)؛ PDOFactory در نقشه‌ی کپی (هم‌تراز اسکلت)؛ تست ۵+۳ SKIP |
 
 > صداقت در سطح قابلیت: ردیف «مسیر write با DB واقعی» همان چیزی است که نقد v1.1.0 خواسته بود (§۵) — سبز بودن درگاه‌های unit هیچ‌چیز درباره‌ی چرخه‌ی INSERT واقعی نمی‌گفت؛ حالا این ادعا در درگاه ۷ اجرایی و قابل بازتولید است.

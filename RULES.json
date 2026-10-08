@@ -2,7 +2,7 @@
   "$comment": "RULES.json — منبع واحد حقیقت این مهارت. شمارش‌ها و مجوزها فقط از همین فایل خوانده می‌شوند. هر تغییر در مخزن باید این فایل را به‌روزرسانی کند.",
   "skill": {
     "name": "php-pure-architecture",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "entry": "SKILL.md",
     "language": "fa (فارسی فنی، اصطلاحات انگلیسی در پرانتز)",
     "reference_repo": "https://github.com/andrbi102/php-zero-dep",
@@ -82,7 +82,7 @@
     "scripts": 13,
     "templates": 5,
     "repo_tests": 6,
-    "reviews": 5
+    "reviews": 8
   },
   "document_template_sections": [
     "1. هدف (Purpose)",

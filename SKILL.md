@@ -1,6 +1,6 @@
 ---
 name: php-pure-architecture
-version: 1.2.0
+version: 1.3.0
 author: Andrbi109 (https://github.com/Andrbi109)
 description: Implement production-oriented PHP 8.x projects with zero dependencies
   in a sandbox (no root), with full development environment setup and an
