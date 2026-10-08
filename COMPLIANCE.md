@@ -1,6 +1,6 @@
 # COMPLIANCE — جدول سازگاری صفر وابستگی (Zero Dependency Compliance)
 
-منبع حقیقت شمارش‌ها: `RULES.json`. نتایج زیر از اجرای واقعی ابزارهای اعتبارسنجی مخزن روی PHP 8.4.23 (باینری استاتیک static-php-cli، گام ۱ سند محیط) به‌دست آمده است و پس از رفع نقد v1.1.0 به‌روزرسانی شده است (reviews/fixes-applied-v1.1.0.md).
+منبع حقیقت شمارش‌ها: `RULES.json`. نتایج زیر از اجرای واقعی ابزارهای اعتبارسنجی مخزن روی PHP 8.4.23 (باینری استاتیک static-php-cli، گام ۱ سند محیط) به‌دست آمده است و پس از رفع نقد عمیق v1.1.0 به‌روزرسانی شده است (reviews/fixes-applied-v1.2.0.md).
 
 ## ۱. شمارش‌های مخزن (تولید مکانیکی از محتوا)
 | دسته | الزام (REQUIRED TOPICS) | واقعی | وضعیت |
@@ -21,8 +21,8 @@
 | scaffolds/ (PHP خودکفا) | پوشش کامپوننت‌ها | **۴۲** | ✅ |
 | scripts/ (محیط+ابزار) | ۱۳ فایل | **۱۳** | ✅ |
 | templates/ | ۵ فایل | **۵** | ✅ |
-| tests/ مخزن | ۵ درگاه | **۵** | ✅ |
-| reviews/ | آرتیفکت نقد و probeها | **۳** | ✅ |
+| tests/ مخزن | ۷ درگاه (۶ فایل php در tests/ + verify-php-env در scripts/) | **۶+۱** | ✅ |
+| reviews/ | آرتیفکت نقد و probeها | **۵** | ✅ |
 | **جمع اسناد** (docs+ADR+references) | — | **۳۲۲** | ✅ |
 
 ## ۲. جدول Zero Dependency Compliance
@@ -44,15 +44,20 @@
 | درِ کیفیت | فرمان | نتیجه |
 |---|---|---|
 | نسخه و اکستنشن‌ها | `bin/php scripts/verify-php-env.php` | ✅ php_ok=true، بدون ext مفقود؛ `pdo_sqlite=false`، `sqlite3=true` (مطابق سند C-12) |
-| تست دود مخزن | `bin/php tests/smoke-test.php` | ✅ 18/18 PASS (Router/Request/Response/Pipeline/Container/Validator/QueryBuilder/Crypto/Cache+Logger/RateLimiter + ۸ regression نقد F7/F8/F13/F14/F15/F16/F17/F22) |
+| تست دود مخزن | `bin/php tests/smoke-test.php` | ✅ 26/26 PASS (+ ۹ regression جدید نقد N1 تا N9 شامل probe رفتاری Unix socket) |
 | امنیت‌سنجی | `bin/php tests/security-audit.php` | ✅ صفر تخلف (+ چک declare تکراری) |
 | اسکن وابستگی | `bin/php tests/dependency-scan.php` | ✅ صفر تخلف |
-| مهار توهم API | `bin/php tests/docs-api-check.php` | ✅ صفر الگوی موهومی در بلوک‌های php سندها (درگاه ۵ — رفع F1/F20) |
-| سازگاری مخزن | `bin/php tests/consistency-test.php` | ✅ شمارش‌های RULES ↔ واقعیت + لینک‌های INDEX + هم‌خوانی نسخه (درگاه ۶) |
-| تست اسکلت | `examples/skeleton-project: bin/php scripts/test-runner.php` | ✅ 8 تست: **۵ PASS + ۳ SKIP** (شفاف — tests/Unit/UserRepositoryTest با pdo_sqlite غایب skip می‌شود؛ رفع F19) |
-| سرور توسعه | `bash scripts/serve.sh` در ریشه | ✅ fallback خودکار به اسکلت (رفع F24)؛ 200 برای `/`، 404 امن، POST بدون توکن session فعال بدون مانع، JSON نامعتبر=400 (رفع F12) |
+| مهار توهم API | `bin/php tests/docs-api-check.php` | ✅ صفر تخلف: blocklist ۹ الگو + whitelist بازتابی روی ۱۶۲ فراخوانی `Pure\...` در ۶۷۸ بلوک php سندها (درگاه ۵ — رفع F1/F20/N7) |
+| سازگاری مخزن | `bin/php tests/consistency-test.php` | ✅ شمارش‌های RULES ↔ واقعیت + لینک‌های INDEX + هم‌خوانی نسخه + md5 اسکلت ↔ scaffolds + رفرنس‌های اسکلت (درگاه ۶) |
+| انتگراسیون DB واقعی | `bash tests/integration-test.sh` | ✅ 6/6 PASS روی MariaDB 11.8.3: save→find→hydrate enum→update→findActive→delete end-to-end (درگاه ۷ — رفع N1/N2/N3) |
+| **مسیر write با DB واقعی** | همان درگاه ۷ | ✅ **اجرا شد و تأیید شد** — ردیف صادقانه‌ی «قابلیت» (نه فقط «تست»)؛ اگر MariaDB نصب/استارت نباشد، درگاه SKIP صادقانه می‌دهد و این ردیف باید به‌صورت «اجرا نشد» خوانده شود |
+| تست اسکلت | `examples/skeleton-project: bin/php scripts/test-runner.php` | ✅ 8 تست: **۵ PASS + ۳ SKIP** (شفاف — tests/Unit/UserRepositoryTest با pdo_sqlite غایب skip می‌شود؛ رفع F19؛ مسیر DB اکنون با درگاه ۷ پوشیده است) |
+| سرور توسعه | `bash scripts/serve.sh` در ریشه | ✅ fallback خودکار به اسکلت (رفع F24)؛ `HEAD /`=200 (رفع N4)، 404 با هدرهای امنیتی (رفع N4)، بدون `X-Powered-By` (رفع N5)، 500 عمومی بدون درز SQLSTATE با پیش‌فرض APP_DEBUG=unset (رفع N8) |
 | نصب PHP استاتیک | `bash scripts/setup-php-env.sh 8.4.23 cli` | ✅ دانلود ۳۸.۹MB و `install -m 0755` موفق |
-| داربست پروژه | `bin/php scripts/bootstrap-project.php --arch=mvc` | ✅ پوشه‌های معماری (src/Controller/Model/View) ساخته می‌شوند (رفع F2)؛ تست ۵+۳ SKIP؛ سرور 200 |
+| نصب + استارت MariaDB | `setup-mariadb.sh` + `mariadb-start.sh` | ✅ MariaDB 11.8.3 فضای کاربر؛ readiness با `SELECT 1` و provisioning idempotent user/db (رفع N6) |
+| داربست پروژه | `bin/php scripts/bootstrap-project.php --arch=mvc` | ✅ پوشه‌های معماری (src/Controller/Model/View) ساخته می‌شوند (رفع F2)؛ PDOFactory در نقشه‌ی کپی (هم‌تراز اسکلت)؛ تست ۵+۳ SKIP |
+
+> صداقت در سطح قابلیت: ردیف «مسیر write با DB واقعی» همان چیزی است که نقد v1.1.0 خواسته بود (§۵) — سبز بودن درگاه‌های unit هیچ‌چیز درباره‌ی چرخه‌ی INSERT واقعی نمی‌گفت؛ حالا این ادعا در درگاه ۷ اجرایی و قابل بازتولید است.
 
 ## ۴. تبعیت از قالب و قواعد سند
 - هر سند docs/ با قالب ۱۰-بخشی (`RULES.json → document_template_sections`) — INDEX.md از H1 واقعی هر سند تولید شده است.

@@ -3,6 +3,22 @@
 قالب بر اساس [Keep a Changelog](https://keepachangelog.com/) و نسخه‌بندی Semantic.
 نگه‌دارنده: [Andrbi109](https://github.com/Andrbi109).
 
+## [1.2.0] — 2026-12-17
+### Fixed (رفع نقد عمیق v1.1.0 — reviews/critique-v1.1.0.md؛ نقشه‌ی رفع: reviews/fixes-applied-v1.2.0.md)
+- **مسیر دیتابیس اسکلت end-to-end کار می‌کند (N1/N2/N3 — شدت بالا)**: `is_file($sock)` → `file_exists($sock)` (Unix socket فایل معمولی نیست)؛ `PDOFactory` به زیرمجموعه‌ی vendored اسکلت اضافه شد؛ `UserRepository::save()` مسیر insert/update را از mapping واحد `dehydrate()` می‌گذرداند (قبلاً INSERT با کلیدهای camelCase «Unknown column 'createdAt'» می‌داد).
+- **404/405 و HEAD روی خط پایه‌ی امنیتی (N4)**: پاسخ‌های 404/405 از MiddlewarePipeline عبور می‌کنند؛ Router با HEAD→GET fallback و متد `allowedMethodsFor()` (هدر Allow طبق RFC 9110)؛ `Response::send()` بدنه‌ی HEAD را نمی‌فرستد.
+- **حذف `X-Powered-By` (N5)** در SecurityHeadersMiddleware — هم‌راستا با روایت «خط پایه‌ی ۶/۶».
+- **چرخه‌ی MariaDB به مقصد می‌رسد (N6)**: readiness با `SELECT 1` واقعی (نه ping توخالی)؛ provisioning idempotent کاربر (`unix_socket`) و دیتابیس در `mariadb-start.sh`.
+- **پیش‌فرض امن ErrorHandler در اسکلت (N8 + N8+)**: `debug` از متغیر محیطی `APP_DEBUG` (serve.sh توسعه‌ای روشن می‌کند)؛ و رفع باگ کشف‌شده در اجرای زنده: `self::lastErrorId` → `self::$lastErrorId` (خودِ مسیر production فتال بود).
+- **لبه‌ی CSRF با provider null بسته شد (N9)**: provider اسکلت با «generate-on-first-request» هرگز برای session فعال null برنمی‌گرداند.
+### Added (جدید در 1.2.0)
+- **درگاه هفتم — انتگراسیون DB واقعی**: `tests/integration-test.php` + wrapper `tests/integration-test.sh`؛ چرخه‌ی کامل save→find→hydrate enum→update→findActive→delete روی MariaDB کاربر-فضا؛ SKIP صادقانه وقتی DB نیست؛ COMPLIANCE ردیف «مسیر write با DB واقعی» دارد.
+- **درگاه ۵ از blocklist به whitelist بازتابی ارتقا یافت (N7)**: استخراج همه‌ی فراخوانی‌های `Pure\...::method()` و `new Pure\...` از بلوک‌های php سندها و راستی‌آزمایی با Reflection روی کلاس‌های واقعی scaffolds؛ دامنه به ADR/ و examples/ و mdهای ریشه هم گسترش یافت؛ متدِ instance که استاتیک صدا زده شود هم تخلف است.
+- **چک هم‌خوانی اسکلت ↔ scaffolds در درگاه ۶ (فاز ۳)**: md5 هر فایل vendored ↔ منبع scaffold + «هر کلاس استفاده‌شده در اسکلت باید در زیرمجموعه‌ی vendored تعریف داشته باشد».
+- ۹ regression test جدید در smoke-test برای N1 تا N9 (شامل probe رفتاری socket واقعی با ext/sockets).
+### Docs (اصلاح توهم API — اجرای درگاه ۵ بازتابی روی کل مخزن)
+- sweep واقعی: ۱۶ فراخوانی استاتیک روی متدهای instance و ۱۶ فراخوانی/امضای موهومی در ۱۱ سند اصلاح شد (Jwt/Logger/Config/FileQueue/Session/Csrf/Ulid/HttpClient/Router در recipes و security docs) — همه‌ی مثال‌ها اکنون فقط APIهای واقعی scaffolds را صدا می‌زنند (۶۷۸ بلوک، ۱۶۲ فراخوانی، صفر تخلف).
+
 ## [1.1.0] — 2026-12-17
 ### Fixed (رفع نقد کامل — reviews/critique-v1.0.0.md، نقشه‌ی رفع: reviews/fixes-applied-v1.1.0.md)
 - **توهم API در recipeها رفع شد (F1 بحرانی)**: sweep کامل ۲۳ سند؛ امضاها به APIهای واقعی scaffolds اصلاح شد + درگاه جدید `tests/docs-api-check.php`.
