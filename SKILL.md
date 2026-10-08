@@ -1,6 +1,6 @@
 ---
 name: php-pure-architecture
-version: 1.1.0
+version: 1.2.0
 author: Andrbi109 (https://github.com/Andrbi109)
 description: Implement production-oriented PHP 8.x projects with zero dependencies
   in a sandbox (no root), with full development environment setup and an
@@ -93,8 +93,9 @@ bin/php scripts/test-runner.php        # یا در پروژه: bin/php scripts/t
 ```bash
 bin/php scripts/scan-dependencies.php   # نبود composer.json/vendor/namespace خارجی
 bin/php tests/security-audit.php        # توابع ممنوع، strict_types، declare تکراری، الگوهای ناامن
-bin/php tests/docs-api-check.php        # مهار توهم API در بلوک‌های کد سندها
-bin/php tests/consistency-test.php      # شمارش‌های RULES ↔ واقعیت + لینک‌های INDEX
+bin/php tests/docs-api-check.php        # مهار توهم API: blocklist + whitelist بازتابی روی API واقعی scaffolds (N7)
+bin/php tests/consistency-test.php      # شمارش‌های RULES ↔ واقعیت + لینک‌های INDEX + هم‌خوانی اسکلت ↔ scaffolds
+bash tests/integration-test.sh          # درگاه ۷: مسیر write با DB واقعی (اگر MariaDB نصب است؛ وگرنه SKIP صادقانه)
 ```
 هر تخلف = ردِ تحویل.
 

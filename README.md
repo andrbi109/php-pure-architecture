@@ -7,6 +7,8 @@
 > الگوبرداری‌شده از مخزن مرجع [php-zero-dep](https://github.com/andrbi102/php-zero-dep) با هم‌راستایی کامل در ساختار، اصول امنیتی، مدل افشای تدریجی و راه‌اندازی محیط.
 >
 > نسخه‌ی 1.1.0: نقد کامل v1.0.0 (۲۷ یافته) بررسی و رفع شد — شواهد در [reviews/](reviews/) و فهرست رفع‌ها در [reviews/fixes-applied-v1.1.0.md](reviews/fixes-applied-v1.1.0.md).
+>
+> نسخه‌ی 1.2.0: نقد عمیق v1.1.0 (یافته‌های N1 تا N9 + فازهای نقشه‌ی راه) بررسی و رفع شد؛ درگاه هفتم (انتگراسیون DB واقعی) اضافه شد — [reviews/fixes-applied-v1.2.0.md](reviews/fixes-applied-v1.2.0.md).
 
 ## نمای کلی (Overview)
 | بخش | محتوا |
@@ -23,8 +25,8 @@
 | `templates/` | قالب‌های شروع پروژه + env-config.json |
 | `ADR/` | ۱۲ تصمیم معماری با قالب MADR |
 | `examples/` | skeleton-project قابل اجرا + snippets |
-| `tests/` | ۵ درگاه کیفیت: smoke-test + security-audit + dependency-scan + docs-api-check + consistency-test |
-| `reviews/` | آرتیفکت نقد v1.0.0، probe log و نقشه‌ی رفع v1.1.0 |
+| `tests/` | ۷ درگاه کیفیت: smoke-test + security-audit + dependency-scan + docs-api-check + consistency-test + integration-test (DB واقعی) |
+| `reviews/` | آرتیفکت نقد v1.0.0 و v1.1.0، probe logها و نقشه‌های رفع v1.1.0 و v1.2.0 |
 
 ## پیش‌نیازها (Prerequisites)
 - sandbox لینوکسی (Debian/glibc) **بدون root** با `curl`، `python3`، `tar`، `bash` (و `gcc/make` برای مسیرهای پیشرفته).
@@ -42,12 +44,13 @@ bin/php scripts/verify-php-env.php
 bash scripts/serve.sh                # http://127.0.0.1:8000
 curl -sS http://127.0.0.1:8000/
 
-# ۳) تست‌های مخزن (۵ درگاه):
+# ۳) تست‌های مخزن (۷ درگاه):
 bin/php tests/smoke-test.php
 bin/php tests/security-audit.php
 bin/php tests/dependency-scan.php
 bin/php tests/docs-api-check.php
 bin/php tests/consistency-test.php
+bash tests/integration-test.sh   # درگاه ۷ — مسیر write با MariaDB واقعی (اگر نصب باشد؛ وگرنه SKIP صادقانه)
 
 # ۴) پروژه‌ی جدید از صفر:
 bin/php scripts/bootstrap-project.php --target=../my-app --arch=mvc --name=MyApp
