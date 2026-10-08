@@ -85,8 +85,12 @@ final class OAuthServer
         }
         $this->db->prepare('UPDATE oauth_codes SET used = 1 WHERE code_hash = :h')
                  ->execute(['h' => hash('sha256', $code)]);
-        $at = Jwt::issue(['sub' => (string) $row['user_id'], 'scope' => 'basic'],
-                         $this->jwtSecret, 900, 'auth-server', $clientId);
+        // رفع M2 (نقد v1.2.0): Jwt نمونه‌ای است (encode/decode) — متد استاتیک issue وجود ندارد؛
+        // این فراخوانی با API واقعی scaffolds/jwt.php بازنویسی شد (ادعای جدول ۲ نقشه‌ی رفع
+        // v1.2.0 فقط نیمه‌پیاده شده بود — بلوک کلاینت اصلاح شده بود، این بلوک سرور نه).
+        $jwt = new Jwt($this->jwtSecret);
+        $at = $jwt->encode(['sub' => (string) $row['user_id'], 'scope' => 'basic'],
+                           ttlSeconds: 900, issuer: 'auth-server', audience: $clientId);
         return ['access_token' => $at, 'token_type' => 'Bearer', 'expires_in' => 900];
     }
 }

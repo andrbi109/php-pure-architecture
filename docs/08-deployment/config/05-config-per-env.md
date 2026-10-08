@@ -5,7 +5,7 @@
 
 ## 2. پیش‌نیازها (Prerequisites)
 - اسکفولد `scaffolds/config.php` (کلاس `Pure\Core\Config` با dot-notation و merge).
-- تشخیص محیط با سند D-07 (`EnvDetector`).
+- تشخیص محیط با سند D-07 (متغیر محیطی `APP_ENV`) — رفع M2-class: کلاس موهومی `EnvDetector` در scaffolds وجود ندارد؛ خواندن `.env` با API واقعی `Config::loadEnv`.
 - `.env` با permissions امن طبق سند D-06.
 
 ## 3. مفهوم (Concept)
@@ -73,19 +73,16 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Pure\Core\Config;
-use Pure\Core\EnvDetector;
 
 final class EnvConfigLoader
 {
     public static function load(Config $cfg, string $root): Config
     {
-        $env = EnvDetector::detect();                       // D-07
+        $env = getenv('APP_ENV') ?: 'production';           // تشخیص محیط (D-07) — رفع M2-class: EnvDetector موهومی بود
         $cfg->load("$root/config/default.php");
         $cfg->load("$root/config/{$env}.php");              // فایل محیط override می‌کند
         $envFile = "$root/config/.env";
-        foreach (EnvDetector::parseEnvFile($envFile) as $k => $v) {
-            $cfg->set($k, $v);                              // secrets از .env
-        }
+        $cfg->loadEnv($envFile);                            // secrets از .env — API واقعی Config (رفع M2-class)
         // override نهایی: APP_DB__DSN=... → db.dsn
         foreach ($_SERVER as $key => $val) {
             if (str_starts_with((string) $key, 'APP_') && $key !== 'APP_ENV') {

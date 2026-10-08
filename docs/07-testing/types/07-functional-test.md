@@ -6,7 +6,7 @@
 ## 2. پیش‌نیازها (Prerequisites)
 - سند T-01..T-06
 - scaffold های `request.php`، `response.php`، `router.php`، `pipeline.php`
-- قرارداد فرضی API: `Request::create(string $method, string $uri, array $query = [], array $body = [])`، متدهای `param()`، `parsedBody()`، `header()`، `withHeader()`؛ `new Response(int $status, array $headers, string $body)` با `getStatusCode()/getBody()`؛ `Router::add(string $m, string $path, callable $h)` و `dispatch(Request): Response`؛ `Pipeline::pipe(object $middleware)` و `handle(Request): Response`
+- قرارداد API واقعی scaffolds (رفع M2-class — نقد v1.3.0؛ قرارداد «فرضی» قبلی توهم API بود): `Request::create(string $method, string $path, array $options = [])` با کلیدهای `query/post/files/cookies/headers/body/ip/https`، متدهای `header()/queryStr()/postStr()` و پراپرتی‌های readonly `method/path/query/post` (Request تغییرناپذیر است — `withHeader` وجود ندارد، هدرها از options می‌آیند)؛ `new Response(int $status = 200, array $headers = [], string $body = '')` و سازنده‌های `text()/json()/empty()` با دسترسی‌های `status()/body()` (نه `getStatusCode/getBody`)؛ `Router::get(string $pattern, mixed $handler): Route` و `match(string $method, string $path): array|null|string` — سه‌حالته: `[$route, $params]` یا null یا `'method_not_allowed'` (متد `dispatch` وجود ندارد)؛ `MiddlewarePipeline::pipe(mixed $mw): self` و `handle(Request, callable $handler): Response` با قرارداد Middleware یعنی `handle(Request, callable $next): Response`
 
 ## 3. مفهوم (Concept)
 - Functional Test کل «قطعه‌ی کار» را می‌سنجد اما هنوز in-process است: هیچ درخواست شبکه‌ای وجود ندارد.
@@ -34,19 +34,20 @@
 <?php
 declare(strict_types=1);
 
+use Pure\Http\MiddlewarePipeline;
 use Pure\Http\Request;
 use Pure\Http\Response;
 use Pure\Http\Router;
-use Pure\Http\Pipeline;
 use Pure\Testing\TestCase;
 
 final class AuthKeyMiddleware
 {
     public function __construct(private string $validKey) {}
 
+    // قرارداد واقعی Middleware scaffold pipeline.php: handle(Request, callable $next): Response
     public function handle(Request $request, callable $next): Response
     {
-        if ($request->header('X-Api-Key') !== $this->validKey) { return new Response(401, [], 'unauthorized'); }
+        if ($request->header('X-Api-Key') !== $this->validKey) { return Response::text('unauthorized', 401); }
         return $next($request);
     }
 }
@@ -58,46 +59,63 @@ final class GreetFlowTest extends TestCase
     protected function setUp(): void
     {
         $this->router = new Router();
-        $this->router->add('GET', '/hello/{name}', static fn (Request $r): Response => new Response(200, [], 'Hello ' . $r->param('name')));
-        $this->router->add('POST', '/users', static function (Request $r): Response {
-            return array_key_exists('email', $r->parsedBody()) ? new Response(201, [], 'created') : new Response(422, [], 'email required');
-        });
+        // API واقعی Router: get() با الگوی پارامتری؛ امضای handler واقعی: (Request, array $params)
+        $this->router->get('/hello/{name}', static fn (Request $r, array $p): Response => Response::text('Hello ' . (string) $p['name']));
+        $this->router->post('/users', static fn (Request $r, array $p): Response => $r->postStr('email') !== ''
+            ? Response::text('created', 201)
+            : Response::text('email required', 422));
+    }
+
+    /** dispatch واقعی = match سه‌حالته + فراخوانی handler — همان کاری که Front Controller می‌کند (سند C-01) */
+    private function dispatch(Request $request): Response
+    {
+        $match = $this->router->match($request->method, $request->path);
+        if ($match === null) { return Response::empty(404); }
+        if ($match === 'method_not_allowed') { return Response::empty(405); }
+        [$route, $params] = $match;
+        return ($route->handler)($request, $params);
     }
 
     public function testHelloRouteReturns200WithBody(): void
     {
-        $response = $this->router->dispatch(Request::create('GET', '/hello/ali'));
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('Hello ali', $response->getBody());
+        $response = $this->dispatch(Request::create('GET', '/hello/ali'));
+        $this->assertSame(200, $response->status());
+        $this->assertSame('Hello ali', $response->body());
     }
 
     public function testUnknownRouteReturns404(): void
     {
-        $response = $this->router->dispatch(Request::create('GET', '/nope'));
-        $this->assertSame(404, $response->getStatusCode());
+        $response = $this->dispatch(Request::create('GET', '/nope'));
+        $this->assertSame(404, $response->status());
     }
 
     public function testPostWithoutEmailIsUnprocessable(): void
     {
-        $response = $this->router->dispatch(Request::create('POST', '/users', [], []));
-        $this->assertSame(422, $response->getStatusCode());
-        $this->assertStringContains('email', $response->getBody());
+        // body مصنوعی از options سازنده می‌آید (Request::create با کلید post)
+        $response = $this->dispatch(Request::create('POST', '/users', ['post' => []]));
+        $this->assertSame(422, $response->status());
+        $this->assertSame('email required', $response->body());
     }
 
     public function testMiddlewareBlocksRequestWithoutKey(): void
     {
-        $pipeline = (new Pipeline())->pipe(new AuthKeyMiddleware('secret'));
-        $response = $pipeline->handle(Request::create('GET', '/hello/ali'));
-        $this->assertSame(401, $response->getStatusCode());
+        $pipeline = (new MiddlewarePipeline())->pipe(new AuthKeyMiddleware('secret'));
+        $response = $pipeline->handle(
+            Request::create('GET', '/hello/ali'),
+            static fn (Request $r): Response => Response::text('Hello ali'),
+        );
+        $this->assertSame(401, $response->status());
+        $this->assertSame('unauthorized', $response->body());
     }
 
     public function testMiddlewarePassesValidRequestToRoute(): void
     {
-        $pipeline = (new Pipeline())->pipe(new AuthKeyMiddleware('secret'));
-        $request = Request::create('GET', '/hello/ali')->withHeader('X-Api-Key', 'secret');
-        $response = $pipeline->handle($request);
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('Hello ali', $response->getBody());
+        $pipeline = (new MiddlewarePipeline())->pipe(new AuthKeyMiddleware('secret'));
+        // Request تغییرناپذیر است (readonly) — هدرها از options سازنده می‌آیند، نه متد withHeader
+        $request = Request::create('GET', '/hello/ali', ['headers' => ['X-Api-Key' => 'secret']]);
+        $response = $pipeline->handle($request, static fn (Request $r): Response => Response::text('Hello ali'));
+        $this->assertSame(200, $response->status());
+        $this->assertSame('Hello ali', $response->body());
     }
 }
 ```
@@ -118,11 +136,11 @@ PASS  GreetFlowTest::testUnknownRouteReturns404
 PASS  GreetFlowTest::testPostWithoutEmailIsUnprocessable
 PASS  GreetFlowTest::testMiddlewareBlocksRequestWithoutKey
 PASS  GreetFlowTest::testMiddlewarePassesValidRequestToRoute
-5 passed, 0 failed, 0 skipped
+Tests: 5 | Passed: 5 | Failed: 0 | Skipped: 0
 ```
 
 ## 8. محدودیت‌ها و هشدارها (Limitations)
-- اگر امضای scaffold ها (مثلاً نام متد `param`) متفاوت است، فقط نام‌ها را هم‌گام کنید. وب‌سرور، Keep-Alive و Header های وب‌سرور این‌جا دیده نمی‌شوند — سند T-08.
+- همه‌ی امضاها مستقیماً از scaffolds/ آمده‌اند (رفع M2-class)؛ اگر scaffold را ویرایش می‌کنید، این سند را هم هم‌گام کنید. وب‌سرور، Keep-Alive و Header های وب‌سرور این‌جا دیده نمی‌شوند — سند T-08.
 - هدرهای پارامتری مسیر باید با Regex پشتیبانی شوند؛ وگرنه dispatch از `/nope` به‌جای 404 استثنا می‌دهد.
 
 ## 9. چک‌لیست کیفیت (Checklist)

@@ -28,7 +28,7 @@ Rollback آخرین نسخه‌ی اجراشده را برمی‌گرداند: �
 
 ## 5. طراحی (Design)
 - نام‌گذاری: `001_create_users.php`، `002_add_index_orders.php` (ترتیب لغت‌نگار = ترتیب اجرا).
-- `Pure\Db\Migrator` با سازنده‌ی `(PDO, مسیر پوشه migrations)` و متدهای `migrate()`, `rollback()`, `status()`.
+- `Pure\Db\Migrator` با سازنده‌ی `(PDO, مسیر پوشه migrations)` و متدهای نمونه‌ای `migrate()`, `rollback()`, `status()` (رفع M2-class: صدا زدن استاتیک مثل `Migrator::status()` توهم API است).
 - هر `up` در تراکنش اجرا می‌شود؛ شکست ⇒ بازگشت همان گام و توقف.
 - توجه: DDL در MySQL تراکنش‌پذیر کامل نیست (implicit commit)؛ پس گام‌ها باید کوچک و مستقل باشند.
 - فرمان‌ها از CLI فقط به‌صورت enum معتبر (`migrate|rollback|status`) پذیرفته می‌شوند؛ هیچ رشته‌ای از CLI به SQL نمی‌رود.
@@ -102,7 +102,7 @@ switch ($cmd) {
 <?php
 declare(strict_types=1);
 
-// قالب مورد انتظار هر خط از Migrator::status():
+// قالب مورد انتظار هر خط از متد status() روی نمونه‌ی Migrator (رفع M2-class: status متد نمونه‌ای است):
 // "001_create_users.php [ran]"
 // "002_add_index_orders.php [pending]"
 // هیچ رشته‌ای از ورودی کاربر در این خروجی ترکیب نمی‌شود.

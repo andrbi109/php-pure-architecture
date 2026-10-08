@@ -14,7 +14,7 @@
 Builder سه بخش دارد:
 - **Compiler**: ستون‌ها و شرط‌ها را به SQL الگودار (placeholder) تبدیل می‌کند.
 - **Binder**: مقادیر فقط به‌صورت پارامتر bound می‌شوند؛ SQL هرگز با مقدار کاربر ساخته نمی‌شود.
-- **Logger**: SQL اجراشده + تعداد پارامترها (نه مقدار حساس) در `Pure\Infra\Logger` ثبت می‌شود.
+- **Logger**: SQL اجراشده + تعداد پارامترها (نه مقدار حساس) در `Pure\Logging\Logger` ثبت می‌شود — رفع M2-class: FQCN واقعی Pure\Logging است.
 نام جدول/ستون با whitelist الگوی `[A-Za-z0-9_.]` اعتبارسنجی می‌شود تا identifier injection مسدود شود؛ عملگرهای شرط هم whitelist دارند.
 
 ## 4. تحلیل گزینه‌ها (Trade-offs)
@@ -123,7 +123,7 @@ require __DIR__ . '/../../src/Db/Qb.php';
 
 use App\Db\Qb;
 use Pure\Db\PDOFactory;
-use Pure\Infra\Logger;
+use Pure\Logging\Logger;
 
 $pdo = PDOFactory::fromConfig(['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 13306, 'database' => 'app', 'username' => 'app', 'password' => getenv('DB_PASS') ?: '', 'charset' => 'utf8mb4']);
 $row = (new Qb($pdo, new Logger(__DIR__ . '/../../var/app.log')))

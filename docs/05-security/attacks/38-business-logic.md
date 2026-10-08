@@ -62,7 +62,8 @@ final readonly class OrderService {
             $this->repo->reserve($sku, $qty);               // UPDATE داخل قفل
             return $this->repo->createOrder($sku, $qty, $total); // هر دو یا هیچ
         });
-        // FileMutex::withLock('stock:'.$sku, fn() => ...) برای SQLite/منابع غیرDB
+        // قفل فرآیندی برای SQLite/منابع غیرDB — رفع M2-class (withLock متد نمونه‌ای است، نه استاتیک):
+        // (new FileMutex(__DIR__ . '/storage/mutex'))->withLock('stock:' . $sku, fn () => ...)
     }
 }
 // دلیل امن بودن: قیمت و قیدها از سرور می‌آیند؛ خواندن موجودی با قفل سطر داخل

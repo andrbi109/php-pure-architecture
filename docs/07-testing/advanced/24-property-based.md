@@ -6,7 +6,7 @@
 ## 2. پیش‌نیازها (Prerequisites)
 - PHP 8.1+ و Mini Test Runner: `bin/php scripts/test-runner.php tests/testing`
 - سند T-17/T-19: مولد seedable (LCG) — ورودی تصادفی باید قطعی باشد
-- `scaffolds/crypto.php` — `Pure\Crypto\Crypto` برای invariant رمزنگاری (سند S-17)
+- `scaffolds/crypto.php` — `Pure\Security\Crypto` برای invariant رمزنگاری (سند S-17) — رفع M2-class: FQCN واقعی Pure\Security است نه Pure\Crypto
 
 ## 3. مفهوم (Concept)
 سه گام: (۱) «مولد» ورودی تصادفی با seed ثابت می‌سازد (رشته، عدد، آرایه)؛ (۲) «خاصیت» به‌صورت قانون همیشگی بیان می‌شود، مثلاً برای هر رشته s: `decrypt(encrypt(s)) === s`؛ (۳) runner روی N ورودی این قانون را چک می‌کند و در شکست، seed و شماره تکرار را گزارش می‌دهد تا شکست دقیقاً بازتولید شود. تفاوت با تست مثال‌محور: به‌جای «این ورودی این خروجی»، ادعا می‌کنیم «برای کلاس ورودی‌ها، قانون همیشه برقرار است».
@@ -33,7 +33,7 @@ declare(strict_types=1);
 // tests/testing/T24PropertyTest.php — Property-Based سبک (سند T-24)
 require_once __DIR__ . '/../../scaffolds/crypto.php';
 require_once __DIR__ . '/../../scaffolds/test-runner.php';
-use Pure\Crypto\Crypto;
+use Pure\Security\Crypto;
 use Pure\Testing\TestCase;
 
 /** مولد ورودی تصادفی قطعی — seed در شکست گزارش می‌شود */

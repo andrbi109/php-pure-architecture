@@ -41,13 +41,16 @@ if ($sig == $expected) { /* == زمان‌متغیر */ }
 ```
 دلیل: اعتماد به `alg` هدر یعنی مهاجم با `none` امضا را حذف می‌کند؛ نبود `hash_equals` ضعف زمانی؛ base64 بدون strict؛ نادیده‌گرفتن `nbf` توکن آینده‌ساز را می‌پذیرد.
 
-✅ **کد امن — خلاصه‌ی scaffolds/jwt.php:**
+✅ **کد امن — پیاده‌سازی آموزشی مستقل (رفع M3 — نقد v1.2.0):**
+
+> ⚠️ **شفافیت درباره‌ی این بلوک:** در v1.1.0 این بلوک با عنوان «خلاصه‌ی scaffolds/jwt.php» معرفی شده بود در حالی که کلاسی با همان FQCN واقعی (`Pure\Auth\Jwt`) ولی API متفاوت (استاتیک `issue/verify` به‌جای نمونه‌ای `encode/decode`) تعریف می‌کرد — یعنی «سایه‌ی FQCN»: خواننده‌ای که هر دو را کپی می‌کرد با `Cannot declare class` یا فراخوانی متد ناموجود می‌مرد. اکنون کلاس آموزشی به `JwtLesson` تغییر نام داده است و «پیاده‌سازی آموزشی مستقل» است، نه خلاصه‌ی scaffold. برای کد تولیدی از **scaffolds/jwt.php** (نمونه‌ای: `encode/decode`) استفاده کنید؛ چک سایه‌ی FQCN در درگاه ۵ (`tests/docs-api-check.php`) دیگر اجازه‌ی بازتعریف واگرا نمی‌دهد.
+
 ```php
 <?php
 declare(strict_types=1);
-namespace Pure\Auth;
+namespace Pure\Auth; // فضای نام scaffold؛ اما نام کلاس متفاوت است تا سایه‌ی FQCN رخ ندهد
 
-final class Jwt
+final class JwtLesson
 {
     private static function b64(string $raw): string
     {
@@ -103,14 +106,21 @@ final class Jwt
 ```php
 // bin/php examples/jwt.php
 $secret = bin2hex(random_bytes(32)); // در production: Config::env('APP_SECRET')
-$tok = Pure\Auth\Jwt::issue(['sub' => '42', 'role' => 'admin'], $secret);
-var_dump(Pure\Auth\Jwt::verify($tok, $secret) !== null);         // bool(true)
-var_dump(Pure\Auth\Jwt::verify($tok . 'x', $secret) === null);   // bool(true) امضای خراب
+$tok = Pure\Auth\JwtLesson::issue(['sub' => '42', 'role' => 'admin'], $secret); // کلاس آموزشی همین سند
+var_dump(Pure\Auth\JwtLesson::verify($tok, $secret) !== null);         // bool(true)
+var_dump(Pure\Auth\JwtLesson::verify($tok . 'x', $secret) === null);   // bool(true) امضای خراب
 // حمله‌ی alg=none: هدر {"alg":"none","typ":"JWT"} بدون امضا
 $none = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.' . explode('.', $tok)[1] . '.';
-var_dump(Pure\Auth\Jwt::verify($none, $secret) === null);        // bool(true) رد شد
+var_dump(Pure\Auth\JwtLesson::verify($none, $secret) === null);        // bool(true) رد شد
+// --- scaffold واقعی برای کد تولیدی (رفع M3: API نمونه‌ای encode/decode) ---
+$jwt = new Pure\Auth\Jwt($secret);                                    // scaffolds/jwt.php
+$prod = $jwt->encode(['sub' => '42', 'role' => 'admin'], 900, 'pure-app', 'pure-api');
+var_dump($jwt->decode($prod, 'pure-app', 'pure-api') !== []);          // bool(true)
+var_dump((new Pure\Auth\Jwt($secret))->decode($tok) !== []);           // bool(true) — فرمت JWT یکی است؛ آنچه متفاوت است API دو کلاس است
 ```
-خروجی انتظاری: سه `bool(true)` — توکن سالم پذیرفته، امضای دستکاری‌شده رد، `alg=none` رد.
+خروجی انتظاری: چهار `bool(true)` — توکن سالم پذیرفته، امضای دستکاری‌شده رد، `alg=none` رد، و decode دوگانه (تولیدی با scaffold + آموزشی با scaffold) موفق.
+
+> یادداشت (رفع M3): دو API به‌عمد مستقل‌اند (استاتیک آموزشی در برابر نمونه‌ای scaffold) اما هر دو توکن JWT استاندارد HS256 تولید می‌کنند؛ به همین دلیل توکن کلاس آموزشی با scaffold واقعی هم decode می‌شود. خطر نسخه‌ی قبلی، ناسازگاری فرمت نبود — تعریف هم‌نام کلاس (`Cannot declare class Pure\Auth\Jwt`) و فراخوانی متدی بود که در scaffold واقعی وجود ندارد (`Call to undefined method`).
 
 ## 8. محدودیت‌ها و هشدارها (Limitations)
 - Secret باید ≥۳۲ بایت تصادفی و از ENV خوانده شود؛ literal در کد ممنوع.
