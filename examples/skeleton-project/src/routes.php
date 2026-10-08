@@ -23,7 +23,10 @@ function buildUserRepository(): ?UserRepository
     }
     // 2) MariaDB کاربر-فضا (اگر socket موجود بود)
     $sock = __DIR__ . '/../opt/mariadb/mysql.sock';
-    if (is_file($sock) && class_exists(PDO::class)) {
+    // رفع N1: Unix socket فایل معمولی نیست؛ is_file روی socket همیشه false برمی‌گرداند
+    // (probe: is_file=false / file_exists=true / filetype="socket") و شاخه‌ی MariaDB
+    // هرگز اجرا نمی‌شد. file_exists fileType socket را هم true می‌دهد.
+    if (file_exists($sock) && class_exists(PDO::class)) {
         try {
             $pdo = PDOFactory::mariadbViaSocket([
                 'socket' => $sock,
