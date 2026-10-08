@@ -1,6 +1,6 @@
 {
   "name": "php-pure-architecture",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Implement production-oriented PHP 8.x projects with zero dependencies in a sandbox (no root), with full dev environment setup and an enforced security baseline",
   "author": {
     "name": "Andrbi109",

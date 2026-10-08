@@ -2,7 +2,7 @@
   "$comment": "RULES.json — منبع واحد حقیقت این مهارت. شمارش‌ها و مجوزها فقط از همین فایل خوانده می‌شوند. هر تغییر در مخزن باید این فایل را به‌روزرسانی کند.",
   "skill": {
     "name": "php-pure-architecture",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "entry": "SKILL.md",
     "language": "fa (فارسی فنی، اصطلاحات انگلیسی در پرانتز)",
     "reference_repo": "https://github.com/andrbi102/php-zero-dep",
@@ -81,8 +81,8 @@
     "scaffolds": 42,
     "scripts": 13,
     "templates": 5,
-    "repo_tests": 5,
-    "reviews": 3
+    "repo_tests": 6,
+    "reviews": 5
   },
   "document_template_sections": [
     "1. هدف (Purpose)",
@@ -125,6 +125,7 @@
     "smoke": "bin/php tests/smoke-test.php",
     "docs_api_check": "bin/php tests/docs-api-check.php",
     "consistency": "bin/php tests/consistency-test.php",
+    "integration": "bash tests/integration-test.sh  (MariaDB واقعی — رفع N1/N2/N3)",
     "tests": "bin/php scripts/test-runner.php <tests-dir>",
     "serve": "bash scripts/serve.sh [port]",
     "tunnel": "bash scripts/tunnel.sh [port]"

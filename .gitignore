@@ -26,3 +26,6 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# زیرساخت کاربر-فضا در اسکلت نمونه (symlink به opt/ مخزن در sandbox — هرگز کامیت نشود)
+examples/skeleton-project/opt
