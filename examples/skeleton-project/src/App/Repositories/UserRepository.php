@@ -27,19 +27,36 @@ final class UserRepository extends EntityRepository
         return array_map(fn (array $r) => $this->hydrate($r), $stmt->fetchAll());
     }
 
+    /**
+     * ذخیره‌ی Entity (رفع N3): mapping «در جای درست» است — dehydrate() بازنویسی شده تا
+     * insert() همیشه ستون‌های snake_case بگیرد. قبلاً همین‌جا $data ساخته می‌شد و
+     * دور ریخته می‌شد و insert(entity) خام با کلیدهای camelCase
+     * («Unknown column 'createdAt'») روی همه‌ی گویش‌ها می‌شکست.
+     */
     public function save(User $user): int
     {
-        $data = [
-            'name' => $user->name,
-            'email' => $user->email,
-            'status' => $user->status->value,
-            'created_at' => $user->createdAt->format('Y-m-d H:i:s'),
-        ];
         if ($user->id > 0) {
-            $this->update($user->id, $data);
+            $this->update($user->id, $this->dehydrate($user));
             return $user->id;
         }
         return (int) $this->insert($user);
+    }
+
+    /**
+     * Mapping Entity → آرایه‌ی ستون‌های جدول (snake_case) — الگوی سند C-18:
+     * کلاس فرزند dehydrate را بازنویسی می‌کند تا مسیر insert/update از یک mapping واحد بگذرد.
+     */
+    protected function dehydrate(object $entity): array
+    {
+        if (!$entity instanceof User) {
+            throw new \InvalidArgumentException('UserRepository فقط Entity گویش User را نگاشت می‌کند.');
+        }
+        return [
+            'name' => $entity->name,
+            'email' => $entity->email,
+            'status' => $entity->status->value,
+            'created_at' => $entity->createdAt->format('Y-m-d H:i:s'),
+        ];
     }
 
     /**
