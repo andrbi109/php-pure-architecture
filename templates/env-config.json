@@ -1,0 +1,26 @@
+{
+  "$comment": "templates/env-config.json — پیکربندی محیط. ایجنت این فایل را می‌خواند و اسکریپت‌ها را با پارامترهای درست اجرا می‌کند.",
+  "php_version": "8.4.23",
+  "sapi": "cli",
+  "database": "sqlite",
+  "project_root": "/path/to/project",
+  "extensions_required": ["pdo", "mbstring", "json", "openssl", "sodium"],
+  "ports": {
+    "dev_server": 8000,
+    "mariadb": 13306,
+    "nginx": 8080
+  },
+  "paths": {
+    "php_binary": "bin/php",
+    "mariadb_dir": "opt/mariadb",
+    "mariadb_socket": "opt/mariadb/mysql.sock",
+    "nginx_dir": "opt/nginx",
+    "logs": "var/log"
+  },
+  "notes": [
+    "php_version: هر نسخه‌ای که static-php-cli در شاخه gnu-bulk منتشر کرده؛ کشف با scripts/setup-php-env.sh",
+    "sapi: cli برای توسعه | fpm برای nginx+PHP-FPM",
+    "database: sqlite | mariadb | none",
+    "بعد از هر ریست sandbox فقط پردازش‌ها قطع می‌شوند؛ مسیرها ماندگارند"
+  ]
+}

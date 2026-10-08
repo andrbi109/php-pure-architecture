@@ -1,0 +1,36 @@
+# templates/project-structure.txt — ساختار استاندارد پروژه‌ی PHP خالص
+# (سند PS-01) — بدون vendor/ و بدون composer.json به‌همراه دلیل وجود هر پوشه
+
+<project-root>/
+├── public/               ← webroot تنها (تنها نقطه‌ی دسترس‌پذیر از وب)
+│   ├── index.php         ← Front Controller: تنها نقطه‌ی ورود HTTP
+│   └── assets/           ← css/js/تصاویر عمومی (سرو توسط وب‌سرور، نه PHP)
+├── src/
+│   ├── autoload.php      ← ثبت spl_autoload_register (نگاشت App\ و Pure\)
+│   ├── App/              ← کد پروژه (با namespace App\) — ساختار طبق معماری انتخابی:
+│   │   ├── Controller/   ← یا Action/ (ADR) یا Features/ (Vertical Slice) یا Modules/ (Monolith)
+│   │   ├── Domain/       ← Entity، Value Object، سرویس دامنه (خالص، بدون I/O)
+│   │   └── Infrastructure/ ← Repository با PDO، Mailer، HTTP Client Adapter
+│   └── Pure/             ← scaffoldهای کپی‌شده از مخزن مهارت (نگاشت namespace Pure\)
+├── config/
+│   ├── config.php        ← پیکربندی پایه (آرایه)
+│   ├── dev.php           ← override توسعه (در .gitignore اگر secret دارد)
+│   └── prod.php          ← override تولید
+├── scripts/
+│   ├── serve.sh          ← bin/php -S 127.0.0.1:8000 -t public
+│   └── test-runner.php   ← Mini Test Runner
+├── tests/
+│   ├── Unit/             ← تست واحد (بدون I/O)
+│   ├── Integration/      ← تست Repository با SQLite in-memory
+│   └── Feature/          ← تست Request تا Response
+├── data/                 ← دیتابیس SQLite، فایل‌های صف، کش — خارج از webroot
+├── storage/              ← فایل‌های آپلودی کاربر (خارج از webroot؛ سرو با Response::fileStream)
+├── var/
+│   └── log/              ← لاگ اپلیکیشن
+├── .env                  ← Secretها (chmod 600، هرگز commit، هرگز داخل webroot)
+└── (بدون vendor/ و composer.json — قانون صفر وابستگی)
+
+قواعد:
+- هرگز src/، config/، data/، storage/، var/، .env از وب قابل دسترس نباشند (nginx: deny؛ Apache: Deny).
+- فایل‌های PHP با کلاس: PascalCase.php منطبق بر نام کلاس (PSR-4 مانند).
+- «data/» و «storage/» و «var/» در gitignore؛ «data/.gitkeep» نگه‌داشته شود.
