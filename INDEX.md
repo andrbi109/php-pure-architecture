@@ -452,12 +452,15 @@
 - `tests/smoke-test.php`
 - `tests/consistency-test.php`
 
-## reviews/ — آرتیفکت نقد و راستی‌آزمایی (v1.2.0)
+## reviews/ — آرتیفکت نقد و راستی‌آزمایی (v1.3.0)
 
 - [نقد کامل نسخه 1.0.0 (critique)](reviews/critique-v1.0.0.md)
 - [شواهد اجرایی probeها (probe log)](reviews/probe-log-v1.0.0.md)
 - [نقشه‌ی رفع یافته‌ها F1–F27 (v1.1.0)](reviews/fixes-applied-v1.1.0.md)
 - [نقد عمیق نسخه 1.1.0 — N1 تا N9 + راستی‌آزمایی رفع F1–F27](reviews/critique-v1.1.0.md)
 - [نقشه‌ی رفع N1–N9 و فازهای نقشه‌ی راه (v1.2.0)](reviews/fixes-applied-v1.2.0.md)
+- [نقد عمیق نسخه 1.2.0 — M1 تا M6 و کاوش مرزهای درگاه‌ها](reviews/critique-v1.2.0.md)
+- [نقشه‌ی رفع M1–M6 و sweep M2-class (v1.3.0)](reviews/fixes-applied-v1.3.0.md)
+- [شواهد اجرایی probeها و درگاه‌ها (v1.3.0)](reviews/probe-log-v1.3.0.md)
 
 **جمع کل اسناد docs/ و ADR/ و references/: 322**
