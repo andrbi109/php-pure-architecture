@@ -1,6 +1,6 @@
 # ADR-0004 — Autoloader دستی با spl_autoload_register به‌جای Composer Autoload
 
-> Date: 2026-12-17 | Status: Accepted | Council: شورای معماری
+> Date: 2026-10-07 | Status: Accepted | Council: شورای معماری
 
 ## Context (زمینه)
 Composer ممنوع است (ADR-0001)، بنابراین Composer Autoload — که در اکوسیستم PHP «پیش‌فرض بلامنازع» است — در دسترس نیست. در نبود آن سه راه باقی می‌ماند: include/require دستی در هر فایل، autoloader نوشته‌شده توسط خود تیم، یا خیر (بارگذاری همه در یک فایل boot). بدون autoload، هر کلاس جدید یعنی ویرایش چند فایل دیگر و ریسک فراموشی؛ این با هدف «داربست قابل رشد» مخزن در تضاد است. باید یک autoloader خودکفا و قابل فهم با PSR-4 مشابه + classmap نوشته شود که در هر دو سناریو `php -S` و PHP-FPM با OPcache کارایی قابل قبول داشته باشد.

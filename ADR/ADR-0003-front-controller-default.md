@@ -1,6 +1,6 @@
 # ADR-0003 — Front Controller به‌عنوان نقطه‌ی ورود پیش‌فرض پروژه‌های وب
 
-> Date: 2026-12-17 | Status: Accepted | Council: شورای معماری
+> Date: 2026-10-07 | Status: Accepted | Council: شورای معماری
 
 ## Context (زمینه)
 در sandbox دو سرور در دسترس است: `php -S` برای توسعه (تک‌نخی) و nginx+PHP-FPM برای production-like. هر دو قابلیت `try_files ... /index.php` / rewrite کامل را ندارند یا پیکربندی آن‌ها فرق می‌کند: `php -S` با router script رفتار متفاوتی با assetهای استاتیک دارد و nginx با `try_files` مسیرهای غیرموجود را به یک فایل می‌فرستد. اگر هر صفحه‌ی پروژه یک فایل PHP جدا در ریشه باشد، این تفاوت‌ها باعث رفتار ناهمگون بین توسعه و production-like می‌شوند و نقاط ورود متعدد، امنیت، session bootstrap و error handling را به‌صورت پراکنده می‌کنند. مخزن به یک الگوی ورود یکسان برای «همه‌ی پروژه‌های وب» نیاز دارد.

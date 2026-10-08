@@ -1,6 +1,6 @@
 # ADR-0002 — باینری استاتیک static-php-cli به‌جای بیلد php-src
 
-> Date: 2026-12-17 | Status: Accepted | Council: شورای زیرساخت
+> Date: 2026-10-07 | Status: Accepted | Council: شورای زیرساخت
 
 ## Context (زمینه)
 PHP روی PATH این sandbox نیست و نصب از apt بدون root ناممکن است. دو مسیر باقی می‌ماند: بیلد php-src از سورس یا استفاده از باینری ازپیش‌ساخته. بررسی واقعی محیط نشان می‌دهد **هدرهای dev کتابخانه‌ها غایب‌اند** (libxml2، oniguruma، curl، zip و…) و فقط sqlite3، openssl و libpng هدر دارند؛ بنابراین بیلد کامل php-src با اکستنشن‌های موردنیاز اپلیکیشن‌های وب غیرعملی است. منبع باینری استاتیک مورد قبول: `https://dl.static-php.dev/static-php-cli/gnu-bulk/` — بیلد `gnu-bulk` با بیش از ۵۰ اکستنشن استاتیک لینک‌شده، بدون هیچ وابستگی به کتابخانه‌های سیستم.

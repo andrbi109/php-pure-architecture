@@ -2,7 +2,7 @@
 
 **موضوع:** `php-pure-architecture` v1.1.0 (کامیت `8ffd3c2`، مخزن GitHub `andrbi109/php-pure-architecture`)
 **نوع بررسی:** نصب و اجرا به‌عنوان Agent + راستی‌آزمایی نقشه‌ی رفع `reviews/fixes-applied-v1.1.0.md` + کشف یافته‌های جدید
-**تاریخ:** ۲۰۲۶-۱۲-۱۷ · **متد:** clone واقعی، setup-php، setup-mariadb، هر ۶ درگاه کیفیت، اسکلت زنده با curl، probeهای مستقیم PHP، MariaDB 13.1 واقعی
+**تاریخ:** ۲۰۲۶-۱۰-۰۸ · **متد:** clone واقعی، setup-php، setup-mariadb، هر ۶ درگاه کیفیت، اسکلت زنده با curl، probeهای مستقیم PHP، MariaDB 13.1 واقعی
 **وضعیت کد مخزن:** دست‌نخورده — همه‌ی اصلاحات فقط در کپی‌های موقت `/tmp` انجام شده است.
 
 ---

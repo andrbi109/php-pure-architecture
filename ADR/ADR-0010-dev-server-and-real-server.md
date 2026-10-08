@@ -1,6 +1,6 @@
 # ADR-0010 — php -S فقط برای توسعه؛ nginx + PHP-FPM برای production-like و benchmark
 
-> Date: 2026-12-17 | Status: Accepted | Council: شورای زیرساخت
+> Date: 2026-10-07 | Status: Accepted | Council: شورای زیرساخت
 
 ## Context (زمینه)
 باینری استاتیک (ADR-0002) SAPIهای cli و fpm را می‌دهد و nginx هم در sandbox از سورس قابل بیلد است (gcc موجود است). اما `php -S` (Built-in Server) ذاتاً **تک‌نخی** است: درخواست‌ها را سریال می‌زند، رفتار blockingI/Oی را که در production رخ می‌دهد شبیه‌سازی نمی‌کند، TLS/HTTP/2 و rewrite پیشرفته ندارد و assetهای استاتیک را با منطق متفاوت سرو می‌کند. در مقابل، راه‌اندازی nginx+PHP-FPM هزینه‌ی بیلد و پیکربندی دارد. باید مرز روشن بین «سرعت چرخه‌ی توسعه» و «اعتبار نتایج production-like/benchmark» تعریف شود تا نتایج آزمایش‌ها اشتباه تعمیم داده نشوند.

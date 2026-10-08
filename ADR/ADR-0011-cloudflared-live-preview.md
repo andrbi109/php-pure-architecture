@@ -1,6 +1,6 @@
 # ADR-0011 — تونل خروجی cloudflared برای اشتراک زنده و agent-browser برای بازبینی ایجنت
 
-> Date: 2026-12-17 | Status: Accepted | Council: شورای زیرساخت
+> Date: 2026-10-07 | Status: Accepted | Council: شورای زیرساخت
 
 ## Context (زمینه)
 sandbox پورت ورودی عمومی ندارد: کاربر نمی‌تواند مستقیماً به `127.0.0.1:8000` سندباکس نگاه کند. برای «ببین خودت» به یک تونل خروجی نیاز است. سه ابزار کاندیداند: `cloudflared` (باینری تک‌فایل ~۴۰MB با URL عمومی موقت از trycloudflare)، `VSCode tunnel` (~۲۰۰MB با URL vscode.dev و port forwarding، محیط editor کامل) و `agent-browser` (Chromium headless از قبل نصب‌شده برای اسکرین‌شات و snapshot — ابزار ایجنت، نه کاربر). پشت سر همه، یک واقعیت sandbox است: پردازش تونل ephemeral است و URL تونل موقت و random؛ هر نشست باید تونل را دوباره استارت کند. بدون قاعده، هر نشست ابزار سنگین‌تر از لازم انتخاب می‌شود.

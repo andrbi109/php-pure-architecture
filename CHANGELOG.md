@@ -3,7 +3,22 @@
 قالب بر اساس [Keep a Changelog](https://keepachangelog.com/) و نسخه‌بندی Semantic.
 نگه‌دارنده: [Andrbi109](https://github.com/Andrbi109).
 
-## [1.2.0] — 2026-12-17
+> نکته‌ی تاریخ‌گذاری (هم‌ترازی M6 — نقد v1.2.0): خط زمانی این مخزن بازه‌ی کاری ۳ تا ۸ اکتبر ۲۰۲۶ است؛ تاریخ هر نسخه با تاریخ کامیت همان نسخه در همان بازه هم‌تراز است و در ADR و reviews هم همین متادیتا به‌کار می‌رود.
+
+## [1.3.0] — 2026-10-08
+### Fixed (رفع نقد عمیق v1.2.0 — reviews/critique-v1.2.0.md؛ نقشه‌ی رفع: reviews/fixes-applied-v1.3.0.md)
+- **وایرینگ socket اسکلت به مقصد می‌رسد (M1 — شدت بالا)**: اتصال DB از `routes.php` به `src/db-connection.php` منتقل شد؛ مسیر socket با کاندیدهای ترتیب‌دار کشف می‌شود (۱) `MARIADB_SOCK` از محیط، (۲) `repo-root/opt/mariadb/mysql.sock` — چیدمان پیش‌فرض مخزن، (۳) یک سطح بالاتر، (۴) چیدمان legacy؛ رفع N1 (`file_exists`) حفظ شده؛ `.env.example` قرارداد پیکربندی را شفاف می‌کند؛ «POST → 201» حالا از یک clone تازه بدون symlink دستی قابل بازتولید است.
+- **توهم باقی‌مانده در S-10 رفع شد (M2)**: `Jwt::issue(...)` در `docs/05-security/authentication/10-oauth2.md` به API واقعی scaffold یعنی `(new Jwt($secret))->encode(...)` بازنویسی شد (رفع نیمه‌کاره‌ی جدول ۲ نقشه‌ی v1.2.0).
+- **سایه‌ی FQCN در S-03 رفع شد (M3)**: کلاس آموزشی سند به `JwtLesson` تغییر نام داد و عنوان صادقانه‌ی «پیاده‌سازی آموزشی مستقل» جایگزین «خلاصه‌ی scaffolds/jwt.php» شد + یادداشت تفاوت دو API و مثال decode متقابل (فرمت JWT یکی است؛ API دو کلاس متفاوت).
+- **id همبستگی خطا واقعاً روی دیسک نوشته می‌شود (M5)**: `ErrorHandler` پیش از نوشتن لاگ، دایرکتوری را می‌سازد (`@mkdir($dir, 0775, true)`) — قبلاً `var/log/` در clone تازه وجود نداشت و `@file_put_contents` بی‌صدا شکست می‌خورد؛ در scaffold و کپی اسکلت (هم‌منبع — md5) اعمال شد.
+- **متادیتای زمانی هم‌تراز شد (M6)**: تاریخ نسخه‌ها در CHANGELOG، `Date` در ۱۲ ADR و سربرگ آرتیفکت‌های reviews/ به بازه‌ی کامیت‌های ۳ تا ۸ اکتبر ۲۰۲۶ هم‌تراز شد + نکته‌ی تاریخ‌گذاری در همین فایل.
+### Added (جدید در 1.3.0)
+- **درگاه ۵ چهارلایه شد (رفع M4 + بستن حفره‌ی M2/M3)**: resolve کردن `use`-importها (فراخوانی short-name مثل `Jwt::issue(...)` بعد از `use Pure\Auth\Jwt;` دیگر از درگاه عبور نمی‌کند) + چک «سایه‌ی FQCN» (`fqcn_shadow_divergent` — سندی که کلاسی با FQCN یک scaffold واقعی ولی API واگرا تعریف کند violation است) + `--self-test` با سه فیکسچر (phantom short-name / سایه‌ی واگرا / استفاده‌ی سالم).
+- **سناریوی wiring در درگاه ۷ (فاز ۲)**: `tests/integration-test.php` حالا `buildUserRepository()` واقعی اسکلت را از `db-connection.php` بارگذاری و چرخه‌ی save→find→delete را روی MariaDB با همان کدی که HTTP سرو می‌کند اجرا می‌کند — symlink نامرئی دیگر نمی‌تواند سبزِ کاذب بسازد.
+- **sweep «M2-class»**: ۸ سند دیگر با الگوی توهم API اصلاح شد (`FileMutex::withLock` استاتیک→نمونه‌ای، `Pure\Crypto\Crypto`→`Pure\Security\Crypto`، قرارداد «فرضی» T-07 به API واقعی scaffolds، `EnvDetector` موهومی→`Config::loadEnv`، `Pure\Infra\Logger`→`Pure\Logging\Logger`، `Migrator::status()` استاتیک→نمونه‌ای).
+- ۶ regression test جدید در smoke-test برای M1/M5/M2/M3/M4/M6 + سناریوی wiring.
+
+## [1.2.0] — 2026-10-08
 ### Fixed (رفع نقد عمیق v1.1.0 — reviews/critique-v1.1.0.md؛ نقشه‌ی رفع: reviews/fixes-applied-v1.2.0.md)
 - **مسیر دیتابیس اسکلت end-to-end کار می‌کند (N1/N2/N3 — شدت بالا)**: `is_file($sock)` → `file_exists($sock)` (Unix socket فایل معمولی نیست)؛ `PDOFactory` به زیرمجموعه‌ی vendored اسکلت اضافه شد؛ `UserRepository::save()` مسیر insert/update را از mapping واحد `dehydrate()` می‌گذرداند (قبلاً INSERT با کلیدهای camelCase «Unknown column 'createdAt'» می‌داد).
 - **404/405 و HEAD روی خط پایه‌ی امنیتی (N4)**: پاسخ‌های 404/405 از MiddlewarePipeline عبور می‌کنند؛ Router با HEAD→GET fallback و متد `allowedMethodsFor()` (هدر Allow طبق RFC 9110)؛ `Response::send()` بدنه‌ی HEAD را نمی‌فرستد.
@@ -19,7 +34,7 @@
 ### Docs (اصلاح توهم API — اجرای درگاه ۵ بازتابی روی کل مخزن)
 - sweep واقعی: ۱۶ فراخوانی استاتیک روی متدهای instance و ۱۶ فراخوانی/امضای موهومی در ۱۱ سند اصلاح شد (Jwt/Logger/Config/FileQueue/Session/Csrf/Ulid/HttpClient/Router در recipes و security docs) — همه‌ی مثال‌ها اکنون فقط APIهای واقعی scaffolds را صدا می‌زنند (۶۷۸ بلوک، ۱۶۲ فراخوانی، صفر تخلف).
 
-## [1.1.0] — 2026-12-17
+## [1.1.0] — 2026-10-08
 ### Fixed (رفع نقد کامل — reviews/critique-v1.0.0.md، نقشه‌ی رفع: reviews/fixes-applied-v1.1.0.md)
 - **توهم API در recipeها رفع شد (F1 بحرانی)**: sweep کامل ۲۳ سند؛ امضاها به APIهای واقعی scaffolds اصلاح شد + درگاه جدید `tests/docs-api-check.php`.
 - **TestRunner بازگشتی + SKIP مجزا (F19 بحرانی)**: کشف تست‌های زیرپوشه، وضعیت `SKIP` با SkipTestException، گزارش «Tests/Passed/Failed/Skipped».
@@ -34,7 +49,7 @@
 - `Pure\Http\CsrfMiddleware` و `Pure\Testing\SkipTestException` در scaffolds.
 - پوشه‌ی reviews/ برای auditپذیری نقد و شواهد اجرایی.
 
-## [1.0.0] — 2026-12-17
+## [1.0.0] — 2026-10-08
 ### Added (افزوده‌شده)
 - **مهارت کامل `php-pure-architecture`**: SKILL.md با frontmatter و گردش کار ۱۲ فازی؛ manifest.json برای کشف و نصب خودکار؛ AGENTS.md (قواعد سازمانی و شوراها با وتوی امنیتی مطلق)؛ RULES.json (منبع واحد حقیقت)؛ MCP.md (پروتکل ضدتوهم API).
 - **راه‌اندازی محیط توسعه در sandbox بدون root**: سند کامل `docs/00-overview/environment-setup.md` (گام‌های ۱ تا ۸: PHP استاتیک از static-php-cli gnu-bulk، MariaDB در فضای کاربر، داربست، nginx+PHP-FPM، benchmark، تونل cloudflared، agent-browser) + ۱۰ اسکریپت bash/php اجرایی.

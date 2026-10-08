@@ -1,6 +1,6 @@
 # ADR-0007 — الگوی ADR برای APIها و MVC خالص برای صفحات
 
-> Date: 2026-12-17 | Status: Accepted | Council: شورای معماری
+> Date: 2026-10-07 | Status: Accepted | Council: شورای معماری
 
 ## Context (زمینه)
 روی Front Controller (ADR-0003)، دو معماری بالاسری پرکاربرد این مخزن‌اند: MVC خالص و ADR (Action-Domain-Responder). تفاوت اصلی در «واحد پاسخ» است: Controller در MVC چند Action را با Viewهای مشترک سرویس می‌کند و طبیعی‌ترین شکل برای صفحات HTML با layout مشترک است؛ اما در APIهای JSON، Controllerهای چندمنظوره به کلاس‌هایی با وابستگی‌های قاطی‌شده تمایل دارند و فرم پاسخ (status/header/body) پراکنده می‌شود. جدول معماری (`ARCHITECTURE-MATRIX.md`) هر دو را برای تیم کوچک با پیچیدگی ۲ ارزیابی می‌کند، پس انتخاب باید بر اساس «نوع خروجی» نه مد انجام شود و پیش‌فرض‌های قاطع برای scaffoldها لازم است.

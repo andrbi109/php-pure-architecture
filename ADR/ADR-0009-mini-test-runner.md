@@ -1,6 +1,6 @@
 # ADR-0009 — Mini Test Runner خودکفا به‌جای PHPUnit
 
-> Date: 2026-12-17 | Status: Accepted | Council: شورای کیفیت
+> Date: 2026-10-07 | Status: Accepted | Council: شورای کیفیت
 
 ## Context (زمینه)
 PHPUnit — استاندارد de-facto تست PHP — یک وابستگی Composer است و ADR-0001 هر وابستگی بیرونی را ممنوع می‌کند؛ نصب PHPUnit (خودش + وابستگی‌هایش) در sandbox بدون Composer عملاً ناممکن است و اگر هم با کپی دستی انجام شود، مخزن چند صد فایل vendored می‌گرفت. بدون تست خودکار، مخزن «داربست قابل اعتماد» نیست: هر تغییر در scaffolds/skeleton باید با اجرای سریع تأیید شود. به یک runner سبک، خودکفا و قابل کپی در هر پروژه نیاز است که TestCase، assertionها و گزارش قبول/رد را در یک فایل PHP فراهم کند و با `bin/php scripts/test-runner.php` اجرا شود.
