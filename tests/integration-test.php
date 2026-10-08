@@ -155,6 +155,25 @@ itest('delete(): چرخه‌ی کامل تا پاک‌سازی', function () {
     return "delete({$id}) ✓";
 });
 
+// ---------- ۳٫۵) سناریوی wiring (رفع M1 — فاز ۲ نقد v1.2.0): کد واقعی اتصال اسکلت ----------
+// تا v1.2.0 مؤلفه‌ها سبز بودند ولی «وایرینگ واقعی» اسکلت (buildUserRepository با مسیر socket
+// درست) در هیچ درگاهی اجرا نمی‌شد — نتیجه: در clone تازه با MariaDB روشن، اسکلت هنوز
+// «دیتابیس در دسترس» می‌گفت چون مسیر socket یک «..» کم داشت و پل آن فقط یک symlink
+// کامیت‌نشده در workspace نویسنده بود (یافته‌ی M1). این سناریو دقیقاً همان تابع واقعی
+// اسکلت را بارگذاری و اجرا می‌کند؛ هر مسیر/socket غلطی دیگر در CI می‌میرد.
+itest('M1 wiring: buildUserRepository() واقعی اسکلت (db-connection.php) با socket ریشه‌ی مخزن متصل می‌شود', function () use ($root) {
+    iexpect(is_file($root . '/examples/skeleton-project/src/db-connection.php'), 'db-connection.php در اسکلت نیست (M1)');
+    require_once $root . '/examples/skeleton-project/src/db-connection.php';
+    iexpect(function_exists('buildUserRepository'), 'buildUserRepository تعریف نشده (M1)');
+    iexpect(function_exists('resolveMariadbSocket') && resolveMariadbSocket() !== null, 'socket کشف نشد — کاندیدهای مسیر اشتباه‌اند (M1)');
+    $repo = buildUserRepository();
+    iexpect($repo instanceof App\Repositories\UserRepository, 'wiring اسکلت repository نساخت — مسیر/کشف socket را بررسی کن (M1)');
+    $id = $repo->save(new App\Models\User(name: 'وایرینگ M1', email: 'wiring@itest-skel.invalid', status: App\Models\UserStatus::Active));
+    iexpect($repo->find($id) !== null, 'چرخه‌ی save/find روی wiring واقعی ناموفق بود');
+    iexpect($repo->delete($id) === 1, 'پاک‌سازی سناریوی wiring ناموفق بود');
+    return "buildUserRepository() → save/find/delete id={$id} ✓";
+});
+
 // ---------- ۴) پاک‌سازی نهایی (جدول می‌ماند، داده‌ی تست پاک می‌شود) ----------
 try { skelPdo()->prepare("DELETE FROM users WHERE email LIKE '%@itest-skel.invalid'")->execute(); } catch (\Throwable) {}
 

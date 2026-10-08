@@ -320,10 +320,14 @@ section('تست معماری: namespace فقط Pure/App/Tests (رفع F22)', fun
 });
 
 // ---------- ۱۹) Regression N1: socket با file_exists نه is_file ----------
-section('routes.php: file_exists برای Unix socket (رفع N1)', function () use ($root): void {
-    $code = (string) file_get_contents($root . '/examples/skeleton-project/src/routes.php');
-    expect(str_contains($code, 'file_exists($sock)'), 'routes.php must use file_exists($sock) — is_file on socket is always false');
-    expect(!preg_match('/is_file\(\$sock\)/', $code), 'is_file($sock) must be gone (N1)');
+section('db-connection.php: file_exists برای Unix socket (رفع N1؛ رفع M1 منطق را به این فایل برد)', function () use ($root): void {
+    // رفع M1 (نقد v1.2.0): منطق اتصال از routes.php به db-connection.php منتقل شد؛
+    // این گارد باید فایل واقعیِ میزبان منطق را بپرسد نه مسیر قدیمی (درس F19: گارد باید سؤال درست بپرسد)
+    $dbc = (string) file_get_contents($root . '/examples/skeleton-project/src/db-connection.php');
+    expect(str_contains($dbc, 'file_exists($candidate)'), 'db-connection.php must use file_exists($candidate) — is_file on socket is always false (N1/M1)');
+    expect(!preg_match('/is_file\(\$sock\)/', $dbc), 'is_file($sock) must be gone from db-connection.php (N1)');
+    $routes = (string) file_get_contents($root . '/examples/skeleton-project/src/routes.php');
+    expect(!preg_match('/is_file\(\$sock\)/', $routes), 'is_file($sock) must be gone from routes.php too (N1/M1)');
 });
 section('probe رفتاری: is_file روی Unix socket واقعی false برمی‌گرداند (رفع N1)', function (): void {
     if (!extension_loaded('sockets')) { echo "      (skip: ext/sockets)\n"; return; }
@@ -410,6 +414,70 @@ section('docs-api-check لایه‌ی whitelist بازتابی + درگاه ان
     expect(str_contains($s, 'ReflectionClass'), 'reflective whitelist missing (N7)');
     expect(str_contains($s, 'whitelist_unknown_class') && str_contains($s, 'whitelist_instance_called_statically'), 'whitelist violation kinds missing (N7)');
     expect(is_file($root . '/tests/integration-test.php') && is_file($root . '/tests/integration-test.sh'), 'integration gate (درگاه ۷) missing');
+});
+
+// ---------- ۲۵) Regression M1: مسیر socket اسکلت به ریشه‌ی مخزن می‌رسد ----------
+section('رفع M1: کاندیدهای socket اسکلت + MARIADB_SOCK + انتقال به db-connection.php', function () use ($root): void {
+    require_once $root . '/examples/skeleton-project/src/db-connection.php';
+    $cands = mariadbSocketCandidates();
+    expect(($cands[0] ?? '') === $root . '/opt/mariadb/mysql.sock', 'کاندید اول باید socket ریشه‌ی مخزن باشد (M1) — got: ' . ($cands[0] ?? '—'));
+    expect(count($cands) >= 3, 'کاندیدهای fallback کافی نیست (M1)');
+    $routes = (string) file_get_contents($root . '/examples/skeleton-project/src/routes.php');
+    expect(!str_contains($routes, "'/../opt/mariadb/mysql.sock'"), 'مسیر غلط قدیمی در routes.php باقی است (M1)');
+    expect(str_contains($routes, 'db-connection.php'), 'routes.php باید از db-connection.php استفاده کند (M1)');
+    $dbc = (string) file_get_contents($root . '/examples/skeleton-project/src/db-connection.php');
+    expect(str_contains($dbc, "getenv('MARIADB_SOCK')"), 'env override MARIADB_SOCK missing (M1)');
+    expect(str_contains($dbc, 'file_exists($candidate)'), 'رفع N1 (file_exists نه is_file) باید حفظ شده باشد (M1)');
+    expect(is_file($root . '/examples/skeleton-project/.env.example'), '.env.example اسکلت missing (فاز ۳ نقد v1.2.0)');
+});
+
+// ---------- ۲۶) Regression M5: ErrorHandler دایرکتوری لاگ را می‌سازد ----------
+section('رفع M5: ErrorHandler mkdir دایرکتوری لاگ پیش از نوشتن + هم‌منبعی scaffold↔اسکلت', function () use ($root): void {
+    $eh = (string) file_get_contents($root . '/scaffolds/error-handler.php');
+    expect(str_contains($eh, '@mkdir($dir, 0775, true)'), 'ErrorHandler باید پیش از نوشتن دایرکتوری لاگ را بسازد (M5)');
+    $posMkdir = (int) strpos($eh, '@mkdir($dir, 0775, true)');
+    $posWrite = (int) strpos($eh, '@file_put_contents(self::$logFile');
+    expect($posMkdir > 0 && $posWrite > $posMkdir, 'mkdir باید قبل از file_put_contents بیاید (M5) — وگرنه id خطای 500 روی دیسک نوشته نمی‌شود');
+    expect(md5_file($root . '/scaffolds/error-handler.php') === md5_file($root . '/examples/skeleton-project/src/Pure/Core/ErrorHandler.php'), 'کپی اسکلت ErrorHandler با scaffold واگراست (M5/guardrail درگاه ۶)');
+});
+
+// ---------- ۲۷) Regression M2/M3/M4: درگاه ۵ — short-name + سایه‌ی FQCN + self-test ----------
+section('رفع M2/M3/M4: resolve کردن use-imports + چک سایه‌ی FQCN + self-test درگاه ۵', function () use ($root): void {
+    $g = (string) file_get_contents($root . '/tests/docs-api-check.php');
+    expect(str_contains($g, 'fqcn_shadow_divergent'), 'چک سایه‌ی FQCN missing (M3)');
+    expect(str_contains($g, '--self-test'), 'self-test درگاه ۵ missing (regression درگاه)');
+    expect(str_contains($g, 'useMap'), 'resolve کردن use-imports missing (M2/M4)');
+    $oauth = (string) file_get_contents($root . '/docs/05-security/authentication/10-oauth2.md');
+    expect(!str_contains($oauth, 'Jwt::issue('), 'توهم Jwt::issue هنوز در S-10 است (M2)');
+    expect(str_contains($oauth, '->encode('), 'S-10 باید API واقعی encode (نمونه‌ای) را صدا بزند (M2)');
+    $jwtdoc = (string) file_get_contents($root . '/docs/05-security/authentication/03-jwt.md');
+    expect(str_contains($jwtdoc, 'JwtLesson'), 'کلاس آموزشی S-03 تغییر نام نداده — سایه‌ی FQCN (M3)');
+    // ادعا فقط در خطوط «کد امن» ممنوع است؛ نقل‌قول تاریخی همان عنوان داخل یادداشت شفافیت مجاز است
+    // (گارد باید «ادعا» را بپرسد نه «هر ذکر» — همان درس F20)
+    foreach (preg_grep('/✅ \*\*کد امن/', explode("\n", $jwtdoc)) ?: [] as $claimLine) {
+        expect(!str_contains((string) $claimLine, 'خلاصه‌ی scaffolds/jwt.php'), 'ادعای غلط «خلاصه‌ی scaffold» در عنوان کد امن S-03 باقی است (M3)');
+    }
+});
+
+// ---------- ۲۸) Regression M6: هم‌خوانی تاریخ‌ها با خط زمانی کامیت‌ها (۳–۸ اکتبر ۲۰۲۶) ----------
+section('رفع M6: هیچ 2026-12-17 در ADR/CHANGELOG/reviews نیست (هم‌ترازی متادیتای زمانی)', function () use ($root): void {
+    $paths = array_merge(glob($root . '/ADR/*.md') ?: [], [$root . '/CHANGELOG.md'], glob($root . '/reviews/*.md') ?: []);
+    expect(count($paths) >= 15, 'فایل‌های زمانی کم است: ' . count($paths));
+    foreach ($paths as $p) {
+        $c = (string) file_get_contents($p);
+        expect(!str_contains($c, '2026-12-17') && !str_contains($c, '۲۰۲۶-۱۲-۱۷'), 'تاریخ ناهم‌خوان 2026-12-17 در ' . basename($p) . ' (M6)');
+    }
+});
+
+// ---------- ۲۹) Regression فاز ۲ نقد v1.2.0: سناریوی wiring در درگاه ۷ ----------
+section('درگاه ۷: سناریوی wiring — buildUserRepository واقعی اسکلت روی MariaDB', function () use ($root): void {
+    $it = (string) file_get_contents($root . '/tests/integration-test.php');
+    expect(str_contains($it, 'buildUserRepository'), 'سناریوی wiring missing (فاز ۲ نقد v1.2.0)');
+    expect(str_contains($it, 'db-connection.php'), 'wiring باید فایل واقعی اسکلت را بارگذاری کند (M1)');
+    $bp = (string) file_get_contents($root . '/scripts/bootstrap-project.php');
+    expect(str_contains($bp, 'db-connection.php'), 'bootstrap باید db-connection.php را کپی کند (M1)');
+    $ct = (string) file_get_contents($root . '/tests/consistency-test.php');
+    expect(str_contains($ct, '/src/db-connection.php'), 'درگاه ۶ باید db-connection.php را در اسکن رفرنس‌های اسکلت داشته باشد (M1)');
 });
 
 echo "\n[smoke] نتیجه: PASS={$pass} FAIL={$fail}\n";
