@@ -168,7 +168,7 @@ final class ProductView
         return "<h1>فهرست محصولات</h1>\n<table>{$tr}</table>";
     }
     public static function form(string $error = ''): string
-    {   // در فرم واقعی، توکن CSRF از Pure\Security\Csrf::hiddenField() درج شود
+    {   // در فرم واقعی، توکن CSRF از متد hiddenField() کلاس Pure\Security\Csrf درج شود (instance؛ سند S-24)
         $e = $error === '' ? '' : '<p class="error">' . htmlspecialchars($error, ENT_QUOTES, 'UTF-8') . '</p>';
         return $e . '<form method="post" action="/products"><input name="name" required>'
              . '<input name="price" type="number" required><button>ثبت</button></form>';

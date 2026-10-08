@@ -15,6 +15,7 @@
 - **set_exception_handler**: هر استثنای نگرفته → `report()`: تولید Error ID تصادفی با `random_bytes`، لاگ کامل (کلاس/پیام/فایل/خط/trace) و نمایش پیام عمومی به کاربر.
 - **register_shutdown_function**: آخرین `error_get_last()` برای خطاهای fatal (E_ERROR/E_PARSE/...) بررسی و با سطح critical لاگ می‌شود — چنین خطاهایی به handler خطا نمی‌رسند.
 در Production فقط `Error ID` به کاربر نشان داده می‌شود؛ جزئیات کامل فقط در فایل لاگ می‌ماند (نه پیام استثنا، نه مسیر فایل، نه trace). در Development پیام کامل نمایش داده می‌شود.
+**پیش‌فرض امن (رفع N8)**: فلگ debug را از محیط بخوانید نه از مقدار ثابت — `ErrorHandler::register(debug: (bool) getenv('APP_DEBUG'), ...)`؛ سرور توسعه آن را روشن می‌کند (serve.sh) و در production unset می‌ماند. و مرجع property استاتیک حتماً با `$` باشد (`self::$lastErrorId`) — بدون `$`، PHP آن را ثابت نامعلوم می‌گیرد و خودِ مسیر پیام عمومیِ 500 فتال می‌شود (درس N8+ از اجرای زنده در v1.2.0).
 
 ## 4. تحلیل گزینه‌ها (Trade-offs)
 

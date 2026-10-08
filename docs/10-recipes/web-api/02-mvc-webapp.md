@@ -29,7 +29,10 @@
 foreach (['autoloader', 'request', 'response', 'router', 'session', 'csrf', 'view', 'pdo-factory'] as $s) {
     require __DIR__ . "/../../scaffolds/$s.php";
 }
-Pure\Security\Session::start(['cookie_httponly' => '1', 'cookie_samesite' => 'Lax']);
+// Session/Csrf/View کلاس‌های instance هستند (سندهای C-23/S-24/C-33) — یک‌بار در bootstrap ساخته و تزریق می‌شوند
+$session = (new Pure\Security\Session())->start(['cookie_httponly' => '1', 'cookie_samesite' => 'Lax']);
+$csrf = new Pure\Security\Csrf((string) getenv('APP_SECRET'), $session); // توکن HMAC-signed
+$view = new Pure\Web\View(__DIR__ . '/views');
 $pdo = Pure\Db\PDOFactory::fromConfig([ // سندباکس: MariaDB کاربر-فضا روی پورت 13306
     'driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 13306,
     'database' => 'app_db', 'username' => 'app', 'password' => 'app', 'charset' => 'utf8mb4',
@@ -60,15 +63,17 @@ final class UserModel
 <?php declare(strict_types=1); // app/controllers/UserController.php
 final class UserController
 {
-    public function __construct(private UserModel $model, private Pure\Http\Request $req) {}
-    public function list(): Pure\Http\Response { return Pure\Http\Response::html(Pure\Web\View::render('users/list.php', ['users' => $this->model->all()])); }
+    public function __construct(private UserModel $model, private Pure\Http\Request $req,
+        private Pure\Security\Csrf $csrf, private Pure\Security\Session $session, private Pure\Web\View $view) {}
+    public function list(): Pure\Http\Response
+    { return Pure\Http\Response::html($this->view->render('users/list.php', ['users' => $this->model->all(), 'session' => $this->session], 'layout.php')); }
     public function save(): Pure\Http\Response
     {
-        if (!Pure\Security\Csrf::check($this->req->postStr('_csrf'))) { // فیلد hidden فرم: name="_csrf"
+        if (!$this->csrf->validate($this->req->postStr('_csrf'))) { // API واقعی Csrf: validate()/requireValid() (سند S-24)
             return Pure\Http\Response::html('توکن CSRF نامعتبر است', 419);
         }
         $name = htmlspecialchars(trim($this->req->postStr('name')), ENT_QUOTES, 'UTF-8');
-        Pure\Security\Session::flash($name === '' ? 'err' : 'ok', $name === '' ? 'نام الزامی است' : 'کاربر ذخیره شد');
+        $this->session->flash($name === '' ? 'err' : 'ok', $name === '' ? 'نام الزامی است' : 'کاربر ذخیره شد');
         return Pure\Http\Response::redirect('/users');
     }
 }
@@ -79,7 +84,7 @@ final class UserController
 <?php declare(strict_types=1); // app/views/layout.php ?>
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <title><?= htmlspecialchars($title ?? 'اپلیکیشن', ENT_QUOTES, 'UTF-8') ?></title></head><body>
-<?php if ($m = Pure\Security\Session::takeFlash('ok')): ?>
+<?php if (($m = ($session ?? null)?->flash('ok')) !== null): ?>
   <div class="alert"><?= htmlspecialchars($m, ENT_QUOTES, 'UTF-8') ?></div>
 <?php endif; ?><main><?= $content ?></main></body></html>
 <?php /* app/views/users/list.php */ ?>
@@ -92,9 +97,9 @@ final class UserController
 <?php declare(strict_types=1); // app/support/FormBuilder.php
 final class FormBuilder
 {
-    public static function open(string $action): string
+    public static function open(string $action, Pure\Security\Csrf $csrf): string
     {
-        $t = Pure\Security\Csrf::token();
+        $t = $csrf->token(); // توکن از instance تزریق‌شده (سند S-24)
         return '<form method="post" action="' . htmlspecialchars($action, ENT_QUOTES, 'UTF-8') . '">'
              . '<input type="hidden" name="_csrf" value="' . htmlspecialchars($t, ENT_QUOTES, 'UTF-8') . '">';
     }
@@ -109,13 +114,13 @@ final class FormBuilder
 <?php declare(strict_types=1); // app/support/Auth.php
 final class Auth
 {
-    public function __construct(private UserModel $model) {}
+    public function __construct(private UserModel $model, private Pure\Security\Session $session) {}
     public function login(string $email, string $password): bool
     {
         $u = $this->model->findByEmail($email);
         if ($u !== null && password_verify($password, $u['password_hash'])) {
-            session_regenerate_id(true);              // ضد Session Fixation
-            Pure\Security\Session::set('uid', (int) $u['id']);
+            $this->session->regenerate();             // ضد Session Fixation (سند C-23)
+            $this->session->set('uid', (int) $u['id']);
             return true;
         }
         usleep(random_int(50_000, 150_000));          // یکنواخت‌سازی زمان پاسخ
@@ -129,11 +134,18 @@ final class Auth
 <?php declare(strict_types=1); // app/public/index.php
 require __DIR__ . '/../bootstrap.php';
 $req  = Pure\Http\Request::fromGlobals(); // ساخت از سوپرگلوبال‌ها
-$ctrl = new UserController(new UserModel($pdo), $req);
+$ctrl = new UserController(new UserModel($pdo), $req, $csrf, $session, $view);
 $router = new Pure\Http\Router();
 $router->get('/users',  fn(): Pure\Http\Response => $ctrl->list());
 $router->post('/users', fn(): Pure\Http\Response => $ctrl->save());
-try { $router->dispatch($req)->send(); }
+// API واقعی Router: match (سند C-04) — dispatch وجود ندارد؛ 404/405 دستی
+$match = $router->match($req->method, $req->path);
+$response = match (true) {
+    $match === null => Pure\Http\Response::html('یافت نشد', 404),
+    $match === 'method_not_allowed' => Pure\Http\Response::html('متد مجاز نیست', 405),
+    default => ($match[0]->handler)($match[1]),
+};
+try { $response->send(); }
 catch (Throwable) { Pure\Http\Response::html('خطای داخلی سرور', 500)->send(); }
 ```
 

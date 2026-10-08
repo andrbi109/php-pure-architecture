@@ -75,7 +75,9 @@ private function hasUpdate(): bool { return (time() % 10) === 0; } // در عم�
 private function goodbye(): void
 {
     echo "event: bye\ndata: {\"ok\":true}\n\n";
-    flush(); Pure\Logging\Logger::info('sse_closed', ['last_id' => $this->lastId]);
+    flush();
+    // Logger instance method است (سند C-44)؛ در کلاس واقعی به‌صورت وابستگی تزریق شود
+    (new Pure\Logging\Logger(__DIR__ . '/../storage/logs/sse.log', 0))->info('sse_closed', ['last_id' => $this->lastId]);
 }
 ```
 ```php

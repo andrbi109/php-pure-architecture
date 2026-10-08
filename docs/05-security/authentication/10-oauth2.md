@@ -111,10 +111,15 @@ final class OAuthClient
         unset($_SESSION['oauth_state'], $_SESSION['oauth_verifier']);
         if ($expected === '' || !hash_equals($expected, $state)) return null;  // ضد CSRF
         if ($verifier === '') return null;
-        $resp = Pure\Http\HttpClient::postForm($tokenEndpoint, ['grant_type' => 'authorization_code',
-            'code' => $code, 'client_id' => $clientId, 'client_secret' => $clientSecret,
-            'code_verifier' => $verifier]);
-        return $resp['access_token'] ?? null;
+        // HttpClient instance است و postForm ندارد — فرم توکن‌محور با post(url, opts['body']) (سند C-06)
+        $client = new Pure\Http\HttpClient(timeoutSeconds: 5);
+        $resp = $client->post($tokenEndpoint, [
+            'headers' => ['Content-Type: application/x-www-form-urlencoded'],
+            'body' => http_build_query(['grant_type' => 'authorization_code',
+                'code' => $code, 'client_id' => $clientId, 'client_secret' => $clientSecret,
+                'code_verifier' => $verifier]),
+        ]);
+        return $resp->json()['access_token'] ?? null;
     }
 }
 ```
@@ -130,7 +135,7 @@ $challenge = rtrim(strtr(base64_encode(hash('sha256', $_SESSION['oauth_verifier'
 $cb = $server->authorize(1, 'web-app', 'https://app.local/cb', $m[1], $challenge, 'S256');
 preg_match('/code=([^&]+)/', $cb, $c2); preg_match('/state=([^&]+)/', $cb, $s2);
 $tok = $client->handleCallback($c2[1], $s2[1], 'https://auth.local/token', 'web-app', 'client-secret');
-var_dump(is_string($tok) && Pure\Auth\Jwt::verify($tok, $secret, 'auth-server', 'web-app') !== null);
+var_dump(is_string($tok) && (new Pure\Auth\Jwt($secret))->decode($tok, 'auth-server', 'web-app') !== []); // Jwt instance است (سند S-03)
 ```
 خروجی انتظاری: URL مجوز حاوی `state` و `code_challenge`؛ در پایان `bool(true)` — توکن صادر و امضای آن معتبر است.
 

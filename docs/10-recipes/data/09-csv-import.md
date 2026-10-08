@@ -108,7 +108,8 @@ private function flush(\PDOStatement $st, array &$buffer, int &$ok): void
         $ok += count($buffer);
     } catch (Throwable $e) {
         $this->pdo->rollBack();
-        Pure\Logging\Logger::error('csv_chunk_failed', ['msg' => $e->getMessage()]);
+        // Logger instance method است (سند C-44) — در کلاس واقعی به‌صورت وابستگی تزریق شود
+        (new Pure\Logging\Logger(__DIR__ . '/../storage/logs/import.log', 0))->error('csv_chunk_failed', ['msg' => $e->getMessage()]);
     } finally {
         $buffer = [];
     }

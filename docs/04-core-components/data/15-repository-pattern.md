@@ -39,6 +39,7 @@ Controller/Service
         └─ findBy(Criteria) ─► Criteria.apply(QueryBuilder) → run
 ```
 تصمیم‌ها: (۱) کلاس پایه `abstract` است و فرزند فقط `dehydrate` و کوئری‌های دامنه را override می‌کند. (۲) `hydrate` به `EntityHydrator` (سند C-18) تفویض شده. (۳) اعتبارسنجی نام ستون در `update` با `preg_match('/^[a-zA-Z0-9_]+$/')` — whitelist. (۴) `limit/offset` با bind integer.
+**(۵ — درس N3)**: save() باید «همیشه» از همین mapping واحد بگذرد — insert(entity) خودش dehydrate را صدا می‌زند و update هم با `$this->dehydrate($entity)` پر می‌شود. ساختن آرایه‌ی mapping جداگانه در save() و دور ریختن آن، INSERT را با کلیدهای camelCase به «Unknown column 'createdAt'» می‌کشاند — دقیقاً باگی که در نقد v1.1.0 (N3) با MariaDB واقعی کشف شد و حالا درگاه ۷ آن را پوشش می‌دهد.
 
 ## 6. پیاده‌سازی (Implementation)
 کد کامل در `scaffolds/repository.php`؛ هسته:

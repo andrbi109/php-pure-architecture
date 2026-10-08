@@ -35,31 +35,40 @@ echo $view->render($data); // فقط HTML؛ هدری اضافه نمی‌شود
 ```
 دلیل ناامنی: صفحه در iframe قابل جاسازی است (Clickjacking)، MIME Sniffing فعال است و CSP پیش‌فرض مرورگر «باز کامل» است.
 
-✅ **امن — Middleware کامل:**
+✅ **امن — Middleware کامل (همان پیاده‌سازی scaffolds/pipeline.php، رفع N5):**
 ```php
 <?php
 namespace Pure\Http;
 
 final class SecurityHeadersMiddleware
 {
-    public function process(Request $req, Response $res): Response
+    public function __construct(
+        private readonly string $csp = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:",
+        private readonly string $hsts = 'max-age=31536000; includeSubDomains',
+    ) {}
+
+    public function handle(Request $req, callable $next): Response
     {
-        $res->header('X-Content-Type-Options', 'nosniff');
-        $res->header('X-Frame-Options', 'DENY');
-        $res->header('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $res->header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-        $res->header('Content-Security-Policy', "default-src 'self'"); // کامل در S-42
-        if (($_SERVER['HTTPS'] ?? '') !== '') {
-            $res->header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        // رفع N5: افشای نسخه‌ی PHP انگشت‌نگاری سرور را آسان می‌کند — حذف شود (S-46)
+        if (!headers_sent()) { header_remove('X-Powered-By'); }
+        $res = $next($req)
+            ->withHeader('X-Content-Type-Options', 'nosniff')
+            ->withHeader('X-Frame-Options', 'DENY')
+            ->withHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->withHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+            ->withHeader('Content-Security-Policy', $this->csp);
+        if ($req->https) {
+            $res = $res->withHeader('Strict-Transport-Security', $this->hsts); // فقط https
         }
         return $res;
     }
 }
 
-// ثبت در Pipeline (scaffolds/pipeline.php):
+// ثبت در Pipeline (سند C-05):
 // $pipeline->pipe(new SecurityHeadersMiddleware());
+// رفع N4: 404/405 هم باید از pipeline عبور کنند تا این هدرها روی پرترافیک‌ترین پاسخ‌های خطا هم بنشیند.
 ```
-دلیل امنیت: اعمال سراسری، پیش از خروجی، و مستقل از کنترلر؛ ترتیب ثابت و قابل تست.
+دلیل امنیت: اعمال سراسری، پیش از خروجی، و مستقل از کنترلر؛ ترتیب ثابت و قابل تست؛ Response immutable است — تغییر با `withHeader()` نه متد فرضی setter.
 
 ### جدول هدرها با مثال
 
@@ -71,6 +80,7 @@ final class SecurityHeadersMiddleware
 | X-Content-Type-Options | `nosniff` | خاموشی MIME Sniffing |
 | Referrer-Policy | `strict-origin-when-cross-origin` | نشت URL کامل به سایت ثالث نمی‌رود |
 | Permissions-Policy | `camera=(), microphone=(), geolocation=()` | خاموشی APIهای مرورگر |
+| (حذف) X-Powered-By | `header_remove('X-Powered-By')` (رفع N5) | افشای نسخه‌ی PHP خاموش — انگشت‌نگاری سخت‌تر |
 
 ## 7. مثال استفاده (Usage)
 ```bash

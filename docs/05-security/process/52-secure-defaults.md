@@ -77,7 +77,8 @@ final class EnvConfig
     public function debugAllowed(): bool {
         $on = $this->get('APP_DEBUG') === '1' && $this->get('APP_ENV') !== 'production';
         if ($on) {
-            \Pure\Logging\Logger::instance()->notice('DEBUG.ENABLED', ['env' => $this->get('APP_ENV')]);
+            // Logger instance method است و notice() ندارد — warning() (سند C-44)
+            (new \Pure\Logging\Logger(__DIR__ . '/../storage/logs/app.log', 0))->warning('DEBUG.ENABLED', ['env' => $this->get('APP_ENV')]);
         }
         return $on;
     }

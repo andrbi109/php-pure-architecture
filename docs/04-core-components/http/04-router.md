@@ -12,6 +12,7 @@
 Router یک جدول مسیر است: هر مسیر از «متد + الگو + handler» تشکیل می‌شود. الگوها یک‌بار در زمان ثبت به regex امن کامپایل می‌شوند و پارامترهایشان استخراج می‌گردد:
 - `/users` مسیر ثابت؛ `/users/{id}` پارامتر تک‌بخشی (پیش‌فرض `[^/]+`)؛ `/blog/{year:\d{4}}` پارامتر با regex اختصاصی (تایپ‌دار در سطح مسیر)؛ `/files/{path:*}` پارامتر چندبخشی greedy (`.*`).
 - Reverse routing (`url()`) از نام مسیر URL می‌سازد تا در viewها هاردکد نکنید. نتیجه‌ی `match()` سه‌حالته است: جفت `[Route, params]`، یا `null` برای 404، یا رشته‌ی `method_not_allowed` برای 405.
+- **HEAD (رفع N4)**: وقتی مسیر HEAD صریح ثبت نشده، درخواست HEAD مثل GET تطبیق داده می‌شود (بدنه در `Response::send()` حذف می‌شود — RFC 9110 §9.3.2)؛ و `allowedMethodsFor($path)` فهرست متدهای مجاز را می‌سازد تا پاسخ 405 هدر `Allow` داشته باشد (RFC 9110 §15.5.5).
 
 ## 4. تحلیل گزینه‌ها (Trade-offs)
 
@@ -124,6 +125,8 @@ $router->get("/users/{id:\d+}", fn(string $id) => Pure\Http\Response::text("user
 var_dump($router->match("GET", "/users/42"));
 var_dump($router->match("POST", "/users/42"));   // 405
 var_dump($router->match("GET", "/users/x"));     // 404
+var_dump($router->match("HEAD", "/users/42"));   // مثل GET تطبیق می‌شود (رفع N4)
+print_r($router->allowedMethodsFor("/users/42")); // ['GET','HEAD'] — برای هدر Allow در 405
 var_dump($router->url("user.show", ["id" => 7], ["tab" => "posts"]));
 '
 ```
@@ -133,6 +136,8 @@ var_dump($router->url("user.show", ["id" => 7], ["tab" => "posts"]));
 array(2) { [0]=> object(Pure\Http\Route)#2 (7) {...} [1]=> array(1) { ["id"]=> string(2) "42" } }
 string(18) "method_not_allowed"
 NULL
+array(2) { [0]=> object(Pure\Http\Route)#2 (7) {...} [1]=> array(1) { ["id"]=> string(2) "42" } }   // HEAD مثل GET
+array(2) { [0]=> string(3) "GET" [1]=> string(4) "HEAD" }
 string(22) "/users/7?tab=posts"
 ```
 
@@ -147,6 +152,7 @@ string(22) "/users/7?tab=posts"
 - [ ] اجراشدنی با bin/php
 - [ ] امن
 - [ ] 404 و 405 از هم تفکیک شده‌اند و پارامترها همیشه urldecode می‌شوند
+- [ ] HEAD مثل GET تطبیق می‌شود و 405 با هدر Allow پاسخ می‌دهد (رفع N4)
 
 ## 10. منابع و ارجاعات (References)
 - https://www.php.net/manual/en/function.preg-match.php

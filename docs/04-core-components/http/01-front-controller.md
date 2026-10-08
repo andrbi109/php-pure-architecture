@@ -28,7 +28,7 @@
 [Web Server] ── همه‌ی مسیرهای داینامیک ──> public/index.php (Front Controller)
    1) require autoloader            ← اول از همه
    2) ErrorHandler::register()      ← قبل از هر منطق برنامه
-   3) Config::load()                ← پیش از هر سرویس
+   3) (new Config())->load()         ← پیش از هر سرویس
    4) Router: ثبت routes            ← بدون اجرای handler
    5) Pipeline: MWهای سراسری        ← SecurityHeaders، Timing
    6) dispatch                      ← Request::fromGlobals → match → handler → Response::send
@@ -53,8 +53,8 @@ require __DIR__ . '/../scaffolds/autoloader.php';
 // 2) خطاگیری سراسری — هر خطا/استثنا به Response امن تبدیل می‌شود
 \Pure\Core\ErrorHandler::register();
 
-// 3) Config — مقادیر محیطی پیش از ساختن هر سرویس
-$config = \Pure\Core\Config::load(__DIR__ . '/../config');
+// 3) Config — مقادیر محیطی پیش از ساختن هر سرویس (Config instance است؛ load آرگومان فایل می‌گیرد — سند C-28)
+$config = (new \Pure\Core\Config())->load(__DIR__ . '/../config/app.php');
 
 // 4) Routes — تعریف مسیرها؛ handlerها اینجا اجرا نمی‌شوند
 $router = new \Pure\Http\Router();

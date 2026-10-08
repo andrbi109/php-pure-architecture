@@ -50,7 +50,7 @@ final class KeyRing
     public function __construct(private string $purpose = 'AUTH')
     {
         $prefix = "KEY_{$this->purpose}_";
-        $active = (string) (\Pure\Core\Config::instance()->get("{$prefix}ACTIVE") ?: 'k1');
+        $active = (string) ($_ENV["{$prefix}ACTIVE"] ?? 'k1'); // منبع: $_ENV پس از loadEnv — Config singleton ندارد (سند C-28)
         foreach ($_ENV as $name => $value) { // با loadEnv پر شده است (S-43)
             if (!str_starts_with((string) $name, $prefix)) continue;
             $kid = substr((string) $name, strlen($prefix));
@@ -106,7 +106,7 @@ final class KeyRing
 ## 7. مثال استفاده (Usage)
 ```bash
 bin/php -r 'require "scaffolds/config.php";
-\Pure\Core\Config::instance()->loadEnv("/etc/myapp/.env");
+(new \Pure\Core\Config())->loadEnv("/etc/myapp/.env"); // Config instance است (سند C-28)
 $ring = new \Pure\Security\KeyRing();
 $s = $ring->sign("payload");
 var_dump($s, $ring->verify($s, "payload"));'

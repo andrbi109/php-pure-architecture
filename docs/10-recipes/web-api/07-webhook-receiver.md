@@ -73,12 +73,14 @@ final class Idempotency
 ```php
 <?php declare(strict_types=1); // app/routes.php
 $req = Pure\Http\Request::fromGlobals(); // ساخت از سوپرگلوبال‌ها
-$router->post('/webhooks/incoming', function () use ($req): Pure\Http\Response {
+$log = new Pure\Logging\Logger(__DIR__ . '/storage/logs/app.log'); // Logger instance method است (سند C-44)
+$queue = new Pure\Infra\FileQueue(__DIR__ . '/storage/queue/webhooks'); // صف فایل‌محور (سند C-48)
+$router->post('/webhooks/incoming', function () use ($req, $log, $queue): Pure\Http\Response {
     $raw = RawBody::read();
     if ($raw === null) return Pure\Http\Response::json(['error' => 'payload_too_large'], 413);
     $secret = (string) getenv('WEBHOOK_SECRET');
     if ($secret === '' || !Signature::verify($raw, $req->header('X-Signature'), $secret)) {
-        Pure\Logging\Logger::warning('webhook_bad_signature'); // بدون محتوای payload
+        $log->warning('webhook_bad_signature'); // بدون محتوای payload
         return Pure\Http\Response::json(['error' => 'bad_signature'], 401);
     }
     $event = json_decode($raw, true);
@@ -88,7 +90,7 @@ $router->post('/webhooks/incoming', function () use ($req): Pure\Http\Response {
     if ((new Idempotency(__DIR__ . '/storage/idem'))->seen((string) $event['id'])) {
         return Pure\Http\Response::json(['ok' => true, 'duplicate' => true]); // 200
     }
-    Pure\Infra\FileQueue::push('webhooks', ['received_at' => time(), 'event' => $event]);
+    $queue->push(['received_at' => time(), 'event' => $event]);
     return Pure\Http\Response::json(['ok' => true, 'queued' => true], 202);
 });
 ```
@@ -99,15 +101,17 @@ $router->post('/webhooks/incoming', function () use ($req): Pure\Http\Response {
 require __DIR__ . '/../../scaffolds/autoloader.php';
 require __DIR__ . '/../../scaffolds/queue.php';
 require __DIR__ . '/../../scaffolds/logger.php';
+$queue = new Pure\Infra\FileQueue(__DIR__ . '/../storage/queue/webhooks');
+$log = new Pure\Logging\Logger(__DIR__ . '/../storage/logs/worker.log', 0);
 while (true) {
-    $job = Pure\Infra\FileQueue::pop('webhooks', timeoutSeconds: 5);
-    if ($job === null) continue;
+    $job = $queue->reserve(); // برداشت اتمیک (rename) — null اگر صف خالی است؛ timeout ندارد
+    if ($job === null) { usleep(500_000); continue; }
     try {
         Process::handle((array) $job['event']);   // باید idempotent باشد!
-        Pure\Infra\FileQueue::ack('webhooks', $job);
+        $queue->complete($job);
     } catch (Throwable $e) {
-        Pure\Logging\Logger::error('webhook_process_fail', ['msg' => $e->getMessage()]);
-        Pure\Infra\FileQueue::nack('webhooks', $job); // بازگشت به صف برای Retry
+        $log->error('webhook_process_fail', ['msg' => $e->getMessage()]);
+        $queue->fail($job, 3); // تا ۳ تلاش خودکار به pending برمی‌گردد؛ بعد در failed/ می‌ماند
     }
 }
 ```
@@ -122,7 +126,7 @@ final class Process
         // هر عملیات باید با event.id قابل تکرار باشد؛ UPSERT به‌جای INSERT، مثلاً
         // $st = $pdo->prepare('INSERT INTO orders (ext_id, amount) VALUES (:i, :a)
         //                      ON DUPLICATE KEY UPDATE amount = :a');
-        Pure\Logging\Logger::info('webhook_processed', [
+        (new Pure\Logging\Logger(__DIR__ . '/../storage/logs/app.log', 0))->info('webhook_processed', [
             'type' => (string) ($event['type'] ?? 'unknown'),
             'id'   => (string) ($event['id'] ?? ''),
         ]);

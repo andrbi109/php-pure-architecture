@@ -103,7 +103,7 @@ bash scripts/setup-mariadb.sh              # یا: bash scripts/setup-mariadb.sh
 
 اسکریپت‌های start/stop:
 ```bash
-bash scripts/mariadb-start.sh   # پورت پیش‌فرض 13306، socket در opt/mariadb/mysql.sock، انتظار socket تا ۱۰ ثانیه
+bash scripts/mariadb-start.sh   # پورت پیش‌فرض 13306، socket در opt/mariadb/mysql.sock؛ readiness با SELECT 1 واقعی (نه ping توخالی — رفع N6) + provisioning idempotent کاربر (unix_socket) و دیتابیس skeleton
 bash scripts/mariadb-stop.sh    # shutdown تمیز با mariadb-admin، fallback kill با PID، پاک‌سازی socket
 ```
 

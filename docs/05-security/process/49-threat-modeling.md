@@ -56,9 +56,10 @@ if (!hash_equals($hash, hash('sha256', $given)) || $expiry < time()) { // I: ث�
     exit('لینک نامعتبر یا منقضی است.');               // پیام یکسان: ضد شمارش حساب (I)
 }
 // مصرف یک‌بار: token_used = 1
-\Pure\Logging\Logger::instance()->info('PWRESET.COMPLETE', ['ip' => $ip]); // R: قابل ردّ نیست
+$log = new \Pure\Logging\Logger(__DIR__ . '/../storage/logs/security.log', 0);
+$log->info('PWRESET.COMPLETE', ['ip' => $ip]); // R: قابل ردّ نیست — Logger instance method است (سند C-44)
 (new \Pure\Security\RateLimiter())->hit('pwreset:' . $ip, 5, 3600);         // D: سقف درخواست
-\Pure\Security\Session::regenerate();                 // E: قطع نشست‌های قبلی پس از ریست
+(new \Pure\Security\Session())->regenerate();         // E: قطع نشست‌های قبلی پس از ریست — instance API (سند C-23)
 ```
 دلیل امنیت: هر تهدید شناسایی‌شده یک کنترل مشخص و کدشده دارد؛ توکن تصادفیِ هش‌شده با TTL و مصرف یک‌بار.
 

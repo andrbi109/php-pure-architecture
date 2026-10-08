@@ -31,6 +31,7 @@ CSRF یعنی مرورگرِ احرازشده‌ی قربانی، درخواست
 - `requireValid()`: در مسیر میان‌افزار همه‌ی POST/PUT/DELETE الزامی؛ GET بدون توکن
 - کوکی دابل‌سابمیت: `doubleSubmitCookieValue()` با SameSite=Strict، Secure، HttpOnly برای کوکی
 - چرخش توکن پس از لاگین (session_regenerate_id) برای جلوگیری از fixation
+- **قرارداد Provider در Middleware (رفع N9)**: اگر session فعال است ولی هنوز توکنی ندارد، provider باید همان‌جا توکن بسازد (generate-on-first-request) و هرگز برای session فعال null برنگرداند؛ null فقط وقتی معنا دارد که هیچ credential محیطی (session/cookie) وجود ندارد — در آن حالت سطح حمله‌ی CSRF وجود ندارد و عبور درخواست هم‌خوان OWASP است.
 
 ## 6. پیاده‌سازی (Implementation)
 پیاده‌سازی کامل در `scaffolds/csrf.php`؛ هسته‌ی منطق:

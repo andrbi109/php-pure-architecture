@@ -61,8 +61,10 @@ final class WebhookSender
     }
     public function enqueue(string $topic, array $data): string
     {
-        $eventId = Pure\Utils\Ulid::generate();
-        Pure\Infra\FileQueue::push('outbound', ['event_id' => $eventId, 'topic' => $topic, 'attempt' => 0,
+        $eventId = Pure\Utils\Ulid::ulid(); // API واقعی scaffold: ulid() (سند C-43)
+        // FileQueue کلاس instance است (سند C-48): new FileQueue(dir) سپس push/reserve/complete/fail
+        $queue = new Pure\Infra\FileQueue(__DIR__ . '/../storage/queue/outbound');
+        $queue->push(['event_id' => $eventId, 'topic' => $topic,
             'raw' => (string) json_encode(['id' => $eventId, 'topic' => $topic, 'data' => $data, 'ts' => time()], JSON_UNESCAPED_UNICODE)]);
         return $eventId;
     }
@@ -77,9 +79,13 @@ final class Delivery
     /** @return array{ok:bool,status:int} */
     public function __invoke(array $job, array $endpoint): array
     {
-        $client = new Pure\Http\HttpClient(['timeout' => 5, 'connect_timeout' => 2]);
-        $res = $client->post($endpoint['url'], $job['raw'], ['Content-Type: application/json', 'X-Event-Id: ' . $job['event_id'],
-            'X-Signature: ' . (new WebhookSender())->sign($job['raw'], $endpoint['secret'])]);
+        // امضای واقعی سازنده: timeoutSeconds:int (سند C-06) — post(url, opts) با opts['body']/['headers']
+        $client = new Pure\Http\HttpClient(timeoutSeconds: 5);
+        $res = $client->post($endpoint['url'], [
+            'body' => $job['raw'],
+            'headers' => ['Content-Type: application/json', 'X-Event-Id: ' . $job['event_id'],
+                'X-Signature: ' . (new WebhookSender())->sign($job['raw'], $endpoint['secret'])],
+        ]);
         $status = $res->status();
         return ['ok' => $status >= 200 && $status < 300, 'status' => $status];
     }
@@ -101,23 +107,30 @@ final class Backoff
 ```php
 <?php declare(strict_types=1); // app/bin/sender-worker.php
 foreach (['autoloader', 'queue', 'logger'] as $s) require __DIR__ . "/../../scaffolds/$s.php";
+$queue = new Pure\Infra\FileQueue(__DIR__ . '/../storage/queue/outbound');
+$log = new Pure\Logging\Logger(__DIR__ . '/../storage/logs/sender.log', 0);
 $registry = new EndpointRegistry($pdo);
 while (true) {
-    $job = Pure\Infra\FileQueue::pop('outbound', timeoutSeconds: 5);
-    if ($job === null) continue;
+    $job = $queue->reserve();                    // برداشت اتمیک (rename) — null اگر صف خالی است
+    if ($job === null) { usleep(500_000); continue; }
     $endpoint = $registry->findForTopic((string) $job['topic']);
-    if ($endpoint === null || (int) $endpoint['active'] !== 1) { Pure\Infra\FileQueue::ack('outbound', $job); continue; }
+    if ($endpoint === null || (int) $endpoint['active'] !== 1) { $queue->complete($job); continue; }
     $out = (new Delivery())($job, $endpoint);
-    Pure\Logging\Logger::info('delivery', ['event' => $job['event_id'], 'status' => $out['status']]);
-    if ($out['ok']) { $registry->logDelivery((string) $job['event_id'], $out['status'], 'delivered'); Pure\Infra\FileQueue::ack('outbound', $job); continue; }
-    if (++$job['attempt'] >= 6) {                      // Endpoint خراب → قطع
-        $registry->disable((int) $endpoint['id']);
+    $log->info('delivery', ['event' => $job['event_id'], 'status' => $out['status']]);
+    if ($out['ok']) {
+        $registry->logDelivery((string) $job['event_id'], $out['status'], 'delivered');
+        $queue->complete($job);
+        continue;
+    }
+    // FileQueue زمان‌بندی‌شده (later) ندارد؛ backoff نمایی + Jitter به‌صورت صبر فعال worker
+    // اعمال می‌شود و fail() خودش تا ۶ تلاش کار را به pending برمی‌گرداند (شمارش با _attempts).
+    usleep(Backoff::delaySeconds((int) ($job['_attempts'] ?? 1)) * 1_000_000);
+    if (!$queue->fail($job, 6)) {               // تلاش‌ها تمام شد → کار در failed/ می‌ماند
+        $registry->disable((int) $endpoint['id']); // Endpoint خراب → قطع
         $registry->logDelivery((string) $job['event_id'], $out['status'], 'dead');
-        Pure\Infra\FileQueue::ack('outbound', $job);
         continue;
     }
     $registry->logDelivery((string) $job['event_id'], $out['status'], 'retry');
-    Pure\Infra\FileQueue::later('outbound', $job, Backoff::delaySeconds((int) $job['attempt']));
 }
 ```
 ```php
