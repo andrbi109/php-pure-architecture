@@ -84,6 +84,11 @@ final class ErrorHandler
     private static function logLine(string $level, string $message): void
     {
         if (self::$logFile === '') { return; }
+        // رفع M5 (نقد v1.2.0): var/log/ در clone تازه وجود ندارد (gitignore) و @file_put_contents
+        // بی‌صدا شکست می‌خورد — یعنی id همبستگی خطا (که در پاسخ 500 به کاربر داده می‌شود)
+        // روی هیچ دیسکی نوشته نمی‌شد. دایرکتوری را پیش از نوشتن می‌سازیم.
+        $dir = dirname(self::$logFile);
+        if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
         $line = json_encode([
             'ts' => date('c'), 'level' => $level, 'msg' => $message,
         ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . PHP_EOL;
