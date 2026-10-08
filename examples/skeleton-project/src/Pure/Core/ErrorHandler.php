@@ -44,7 +44,7 @@ final class ErrorHandler
             header('Content-Type: text/plain; charset=UTF-8');
             echo self::$debug
                 ? '[500] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine()
-                : '[500] internal error, id: ' . (self::lastErrorId ?? 'unknown');
+                : '[500] internal error, id: ' . (self::$lastErrorId ?? 'unknown'); // رفع N8-+: مرجع property با $ — بدون آن خودِ مسیر production فتال می‌شد
         });
 
         register_shutdown_function(static function (): void {

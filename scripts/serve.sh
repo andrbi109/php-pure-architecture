@@ -27,6 +27,10 @@ if [[ ! -f "$DOCROOT/index.php" ]]; then
   fi
 fi
 
+# رفع N8: سرور توسعه = debug روشن (APP_DEBUG=1)؛ در production این export وجود ندارد
+# و ErrorHandler پیش‌فرض امن را می‌گیرد (بدنه‌ی 500 عمومی + جزئیات فقط در لاگ، سند S-47).
+export APP_DEBUG="${APP_DEBUG:-1}"
+
 echo "$PREFIX سرور توسعه: http://127.0.0.1:$PORT (docroot: $DOCROOT)"
 echo "$PREFIX توقف: Ctrl+C | اشتراک زنده با کاربر: bash scripts/tunnel.sh $PORT"
 exec "$PROJECT_ROOT/bin/php" \
