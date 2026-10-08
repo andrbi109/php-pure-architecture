@@ -71,6 +71,11 @@ final class Router
      */
     public function match(string $method, string $path): array|null|string
     {
+        // رفع N4: HEAD باید مثل GET رفتار کند مگر مسیر HEAD صریح ثبت شده باشد؛
+        // وگرنه HEAD / در نمونه‌ی اسکلت 404 می‌گرفت (RFC 9110 §9.3.2).
+        if ($method === 'HEAD' && empty($this->routes['HEAD'])) {
+            $method = 'GET';
+        }
         $allowed = [];
         foreach ($this->routes as $m => $routes) {
             foreach ($routes as $route) {
@@ -88,6 +93,23 @@ final class Router
             }
         }
         return $allowed ? 'method_not_allowed' : null;
+    }
+
+    /**
+     * متدهای مجاز برای یک مسیر — برای هدر Allow در پاسخ 405 (رفع N4؛ RFC 9110 §15.5.5:
+     * پاسخ 405 باید Allow داشته باشد). GET موجود ⇒ HEAD هم ضمناً مجاز است.
+     * @return string[]
+     */
+    public function allowedMethodsFor(string $path): array
+    {
+        $allowed = [];
+        foreach ($this->routes as $m => $routes) {
+            foreach ($routes as $route) {
+                if (preg_match($route->regex, $path)) { $allowed[] = $m; }
+            }
+        }
+        if (in_array('GET', $allowed, true) && !in_array('HEAD', $allowed, true)) { $allowed[] = 'HEAD'; }
+        return $allowed;
     }
 
     /** Reverse routing: تولید URL از نام مسیر (سند C-36) */

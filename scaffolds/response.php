@@ -113,6 +113,9 @@ final class Response
         foreach ($this->cookies as $c) {
             setcookie($c['name'], $c['value'], $c['options']);
         }
+        // رفع N4: در درخواست HEAD بدنه ارسال نمی‌شود (RFC 9110 §9.3.2)؛
+        // php -S خودش بدنه را نمی‌تراشد، پس اینجا انجام می‌شود.
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') { return; }
         if ($this->isStream() && is_file((string) $this->streamPath())) {
             header('Content-Length: ' . (string) filesize((string) $this->streamPath()));
             $fp = fopen((string) $this->streamPath(), 'rb');

@@ -67,6 +67,8 @@ final class TimingMiddleware
 /**
  * Middleware امنیتی: هدرهای خط پایه روی همه‌ی پاسخ‌ها (سند S-41، RULES.json security_baseline.headers).
  * رفع F17: حالا ۶ هدر از ۶ — CSP و HSTS (فقط روی https) هم اضافه شدند.
+ * رفع N5: حذف X-Powered-By — افشای نسخه‌ی PHP انگشت‌نگاری (fingerprint) سرور را آسان
+ * می‌کند و با روایت «خط پایه‌ی امنیتی ۶/۶» سازگار نبود (سند S-46).
  * CSP پیش‌فرض محتاط است؛ در پروژه‌های واقعی per-scope تنظیم کنید (سند S-42).
  */
 final class SecurityHeadersMiddleware
@@ -78,10 +80,13 @@ final class SecurityHeadersMiddleware
 
     public function handle(Request $req, callable $next): Response
     {
+        // رفع N5: افشای نسخه‌ی PHP حذف شود (expose_php در ini سیستم است)؛
+        // headers_sent: در CLI/بعد از خروجی، header_* no-op با Warning است — تمیز رد شو
+        if (!headers_sent()) { header_remove('X-Powered-By'); }
         $res = $next($req)
             ->withHeader('X-Content-Type-Options', 'nosniff')
             ->withHeader('X-Frame-Options', 'DENY')
-            ->withHeader('Referrer-Policy', 'no-referrer-when-downgrade')
+            ->withHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
             ->withHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
             ->withHeader('Content-Security-Policy', $this->csp);
         if ($req->https) {
@@ -98,6 +103,8 @@ final class SecurityHeadersMiddleware
  * @param callable(): ?string $tokenProvider توکن معتبر فعلی را برمی‌گرداند یا null اگر
  *   هیچ credential محیطی (session/cookie) فعال نیست. سیاست OWASP: بدون auth محیطی،
  *   حمله‌ی CSRF قابل‌استثمار نیست؛ در آن حالت درخواست عبور می‌کند (مثلاً API کلیدمحور).
+ *   قرارداد رفع N9: اگر session فعال است، provider هرگز null برنگرداند — توکن را همان‌جا
+ *   generate-on-first-request تولید کند تا لبه‌ی «session فعال ولی بی‌توکن» بسته شود.
  */
 final class CsrfMiddleware
 {

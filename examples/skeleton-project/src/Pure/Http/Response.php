@@ -94,6 +94,9 @@ final class Response
     // ---------- خوانش ----------
     public function status(): int { return $this->status; }
     public function body(): string { return $this->body; }
+    /** خوانش یک هدر با نام هرقالی (Canonical/kebab/Pascal) */
+    public function header(string $name): ?string
+    { return $this->headers[$this->normalize($name)] ?? null; }
     /** @return array<string,string> */ public function headers(): array { return $this->headers; }
 
     public function isStream(): bool { return isset($this->headers['X-Meta-Stream-Path']); }
@@ -110,6 +113,9 @@ final class Response
         foreach ($this->cookies as $c) {
             setcookie($c['name'], $c['value'], $c['options']);
         }
+        // رفع N4: در درخواست HEAD بدنه ارسال نمی‌شود (RFC 9110 §9.3.2)؛
+        // php -S خودش بدنه را نمی‌تراشد، پس اینجا انجام می‌شود.
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') { return; }
         if ($this->isStream() && is_file((string) $this->streamPath())) {
             header('Content-Length: ' . (string) filesize((string) $this->streamPath()));
             $fp = fopen((string) $this->streamPath(), 'rb');
