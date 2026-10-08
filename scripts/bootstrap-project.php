@@ -63,6 +63,7 @@ $copies = [
     ['examples/skeleton-project/config/config.php', 'config/config.php'],
     ['examples/skeleton-project/src/autoload.php', 'src/autoload.php'],
     ['examples/skeleton-project/src/routes.php', 'src/routes.php'],
+    ['examples/skeleton-project/src/db-connection.php', 'src/db-connection.php'], // رفع M1: اتصال DB جدا شد و باید همراه routes.php کپی شود
     ['examples/skeleton-project/src/App/Support/helpers.php', 'src/App/Support/helpers.php'],
     ['examples/skeleton-project/src/App/Models/User.php', 'src/App/Models/User.php'],
     ['examples/skeleton-project/src/App/Models/UserStatus.php', 'src/App/Models/UserStatus.php'], // رفع F21: enum فایل مستقل

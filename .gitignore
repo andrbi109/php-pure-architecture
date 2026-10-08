@@ -27,5 +27,6 @@ Thumbs.db
 .idea/
 .vscode/
 
-# زیرساخت کاربر-فضا در اسکلت نمونه (symlink به opt/ مخزن در sandbox — هرگز کامیت نشود)
+# زیرساخت/پیکربندی محلی اسکلت نمونه (رفع M1: socket از ریشه‌ی مخزن کشف می‌شود یا با MARIADB_SOCK داده می‌شود؛ symlink قدیمی لازم نیست)
 examples/skeleton-project/opt
+examples/skeleton-project/.env

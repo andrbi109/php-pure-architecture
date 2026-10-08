@@ -146,7 +146,7 @@ foreach (glob($skelBase . '/Pure/**/*.php') ?: [] as $pf) {
     }
 }
 $referenced = [];
-foreach (['/src/routes.php', '/public/index.php', '/src/App/Support/helpers.php',
+foreach (['/src/routes.php', '/src/db-connection.php', '/public/index.php', '/src/App/Support/helpers.php',
           '/src/App/Controllers/HomeController.php', '/src/App/Controllers/UserController.php',
           '/src/App/Repositories/UserRepository.php'] as $rf) {
     $p = $root . '/examples/skeleton-project' . $rf;
